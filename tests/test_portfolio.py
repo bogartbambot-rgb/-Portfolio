@@ -1,0 +1,154 @@
+import re, time
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from portfolio.app import create_app
+from portfolio.models import Admin, Project, Message
+from portfolio.security import hash_password, verify_password, valid_url
+
+@pytest.fixture
+def client(tmp_path):
+    app=create_app('sqlite:///'+str(tmp_path/'test.db'),'test-secret-'*5,demo=True)
+    with TestClient(app) as c:
+        with app.state.sessions.begin() as db: db.add(Admin(username='admin',password_hash=hash_password('secure-password-123')))
+        yield c
+
+def token(c,path='/contact'):
+    r=c.get(path); assert r.status_code==200
+    return re.search(r'name="csrf" value="([^"]+)"',r.text).group(1)
+
+def login(c):
+    r=c.post('/admin/login',data={'csrf':token(c,'/admin/login'),'username':'admin','password':'secure-password-123'},follow_redirects=False)
+    assert r.status_code==303
+
+def post(c,path,data,from_path='/admin'):
+    return c.post(path,data={'csrf':token(c,from_path),**data},follow_redirects=False)
+
+def project(**changes):
+    return dict(title='New Project',category='Web',description='An example project.',stack='Python, MySQL',accent='green',position='1',**changes)
+
+def test_home_health(client):
+    assert 'CvSU QueueWise' in client.get('/projects').text
+    assert 'MindTrack' in client.get('/projects').text
+    assert client.get('/health').json()['database']=='connected'
+    assert client.get('/missing').status_code==404
+    assert 'frame-ancestors' in client.get('/').headers['content-security-policy']
+
+def test_private_routes(client):
+    for p in ['/admin','/admin/projects','/admin/profile','/admin/messages','/admin/skills/new']:
+        assert client.get(p,follow_redirects=False).headers['location']=='/admin/login'
+    assert client.post('/admin/projects/new',data=project(),follow_redirects=False).status_code==303
+
+def test_invalid_login_and_csrf(client):
+    t=token(client,'/admin/login')
+    assert client.post('/admin/login',data={'username':'admin','password':'bad','csrf':t}).status_code==401
+    assert client.post('/admin/login',data={'username':'admin','password':'secure-password-123','csrf':'bad'}).status_code==403
+
+def test_login_logout(client):
+    login(client); assert 'Overview' in client.get('/admin').text
+    assert post(client,'/admin/logout',{}).status_code==303
+    assert client.get('/admin',follow_redirects=False).status_code==303
+
+def test_project_crud_publish(client):
+    login(client)
+    assert post(client,'/admin/projects/new',project()).status_code==303
+    assert 'New Project' not in client.get('/projects').text
+    with client.app.state.sessions() as db: item_id=db.scalar(select(Project).where(Project.title=='New Project')).id
+    assert post(client,f'/admin/projects/{item_id}/edit',project(published='on')).status_code==303
+    assert 'New Project' in client.get('/projects').text
+    assert post(client,f'/admin/projects/{item_id}/delete',{}).status_code==303
+    assert 'New Project' not in client.get('/projects').text
+
+def test_unsafe_and_invalid_project(client):
+    login(client)
+    assert post(client,'/admin/projects/new',project(repo='javascript:alert(1)')).status_code==422
+    data=project(); data['title']=''; assert post(client,'/admin/projects/new',data).status_code==422
+    data=project(); data['position']='-1'; assert post(client,'/admin/projects/new',data).status_code==422
+    assert client.post('/admin/projects/new',data=project()).status_code==403
+    assert client.get('/admin/projects/9999/edit').status_code==404
+
+def test_profile(client):
+    login(client)
+    p=dict(name='Test Developer',headline='Build things',bio='My bio',about='My about',github='https://github.com/example',email='me@example.com')
+    assert post(client,'/admin/profile',p).status_code==303
+    html=client.get('/').text; assert 'Test Developer' in html and 'https://github.com/example' in html
+
+def test_achievements_skills(client):
+    login(client)
+    assert post(client,'/admin/achievements/new',dict(title='Sample award',issuer='Example',published='on')).status_code==303
+    assert post(client,'/admin/skills/new',dict(name='FastAPI',category='Backend')).status_code==303
+    assert 'Sample award' in client.get('/achievements').text and 'FastAPI' in client.get('/about').text
+
+def test_contact_and_inbox(client):
+    data=dict(name='Visitor',email='visitor@example.com',body='A sufficiently long message.')
+    assert post(client,'/contact',data,'/contact').status_code==303
+    assert 'Message sent' in client.get('/contact').text
+    assert 'A sufficiently long message.' not in client.get('/projects').text
+    assert client.get('/admin/messages',follow_redirects=False).status_code==303
+    login(client); assert data['body'] in client.get('/admin/messages').text
+    with client.app.state.sessions() as db: item_id=db.scalar(select(Message)).id
+    assert post(client,f'/admin/messages/{item_id}/read',{}).status_code==303
+    with client.app.state.sessions() as db: assert db.get(Message,item_id).read
+    assert post(client,f'/admin/messages/{item_id}/delete',{}).status_code==303
+    assert data['body'] not in client.get('/admin/messages').text
+
+def test_contact_validation_and_honeypot(client):
+    assert post(client,'/contact',dict(name='',email='wrong',body='hi'),'/contact').status_code==422
+    assert post(client,'/contact',dict(name='Bot',email='bot@example.com',body='Long bot message',website='spam'),'/contact').status_code==303
+    with client.app.state.sessions() as db: assert db.scalar(select(Message)) is None
+    assert client.post('/contact',data={'name':'x'}).status_code==403
+
+def test_escaping(client):
+    login(client)
+    data=project(published='on'); data['title']='<script>alert(1)</script>'
+    assert post(client,'/admin/projects/new',data).status_code==303
+    assert '&lt;script&gt;alert(1)&lt;/script&gt;' in client.get('/projects').text
+    assert '<script>alert(1)</script>' not in client.get('/projects').text
+
+def test_rate_limit(client):
+    t=token(client,'/admin/login')
+    for i in range(8): assert client.post('/admin/login',data={'username':'admin','password':'bad','csrf':t}).status_code==401
+    assert client.post('/admin/login',data={'username':'admin','password':'bad','csrf':t}).status_code==429
+
+def test_security_helpers():
+    hashed=hash_password('long-test-password'); assert verify_password('long-test-password',hashed)
+    assert not verify_password('wrong',hashed)
+    for value in ['javascript:alert(1)','https://','https://user:pass@example.com','https://example.com/a b','//example.com']:
+        assert not valid_url(value)
+    assert valid_url('https://github.com/example')
+
+def test_session_revision_revocation(client):
+    login(client)
+    with client.app.state.sessions.begin() as db:
+        user=db.scalar(select(Admin)); user.revision+=1
+    assert client.get('/admin',follow_redirects=False).status_code==303
+
+def test_large_form(client):
+    assert client.post('/contact',data={'body':'a'*65000}).status_code==413
+
+
+def test_dedicated_pages(client):
+    assert 'John Gabriel Baguio' in client.get('/').text
+    for path,section in [('/projects','work'),('/about','about'),('/achievements','achievements'),('/contact','contact')]:
+        r=client.get(path); assert r.status_code==200 and f'id="{section}"' in r.text
+        assert f'id="{section}"' not in client.get('/').text
+    assert 'Résumé content has not been added yet.' in client.get('/resume').text
+    assert client.get('/manifest.webmanifest').json()['display']=='standalone'
+    assert client.get('/sw.js').status_code==200
+    assert client.get('/static/icon-512.png').status_code==200
+
+def test_photo_upload_shared_and_remove(client):
+    from PIL import Image
+    from io import BytesIO
+    buf=BytesIO(); Image.new('RGB',(80,100),'red').save(buf,format='PNG'); data=buf.getvalue()
+    assert client.post('/admin/photo',content=data,headers={'content-type':'image/png'}).status_code==401
+    assert client.get('/profile-photo').status_code==404
+    login(client); t=token(client,'/admin/photo')
+    headers={'content-type':'image/png','x-csrf-token':t}
+    assert client.post('/admin/photo',content=data,headers={'content-type':'image/png'}).status_code==403
+    assert client.post('/admin/photo',content=b'invalid',headers=headers).status_code==422
+    assert client.post('/admin/photo',content=data,headers=headers).status_code==200
+    for path in ['/','/resume']: assert 'src="/profile-photo"' in client.get(path).text
+    assert client.get('/profile-photo').headers['content-type']=='image/jpeg'
+    assert post(client,'/admin/photo/remove',{},'/admin/photo').status_code==303
+    assert client.get('/profile-photo').status_code==404
