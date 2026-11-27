@@ -1,13 +1,13 @@
-# Folio v3.3 — Railway deployment
+# Folio v3.4 — Railway deployment
 
 This release keeps the v3.2 UI, formal photographs, résumé and database schema. The Dockerfile specifies Python 3.13 and the production entry point. No Railway account IDs or credentials are embedded.
 
 ## 1. Update the existing GitHub repository
 
-Stop your local server and back up the project and database. Extract the v3.3 ZIP. In Windows PowerShell:
+Stop your local server and back up the project and database. Extract the v3.4 ZIP. In Windows PowerShell:
 
 ```powershell
-$source = "$env:USERPROFILE\Downloads\Folio_Python_PWA_v3.3_Railway\folio-python"
+$source = "$env:USERPROFILE\Downloads\Folio_Python_PWA_v3.4_Railway_Fix\folio-python"
 $repo = "$env:USERPROFILE\Downloads\Folio_Python_Fullstack_v1.0\folio-python"
 if (!(Test-Path "$source\railway_start.py")) { throw "Check the extracted source folder." }
 robocopy "$source" "$repo" /E /XD .git .venv instance __pycache__ .pytest_cache /XF .env *.db *.db-wal *.db-shm /R:2 /W:1
@@ -26,26 +26,24 @@ Add a MySQL service in the same project and environment. Name it `MySQL` or adju
 
 ## 3. Application service variables (not the MySQL service)
 
-Paste the following into Variables > RAW Editor, replacing the two placeholders. Do not add DATABASE_URL at the same time; it takes precedence over DB_* variables.
+Use the web service Variables > Raw Editor > JSON. Replace only the two placeholders with your private generated key and chosen password. Leave existing unrelated variables alone if needed. Remove DB_HOST, DB_PORT, DB_USER, DB_PASSWORD and DB_NAME when using this simplified configuration.
 
-```dotenv
-DB_HOST=${{MySQL.MYSQLHOST}}
-DB_PORT=${{MySQL.MYSQLPORT}}
-DB_USER=${{MySQL.MYSQLUSER}}
-DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-DB_NAME=${{MySQL.MYSQLDATABASE}}
-SECRET_KEY=REPLACE_WITH_GENERATED_SECRET
-BOOTSTRAP_ADMIN_USERNAME=admin
-BOOTSTRAP_ADMIN_PASSWORD=REPLACE_WITH_YOUR_UNIQUE_PASSWORD
-DEMO_CONTENT=1
-COOKIE_SECURE=1
+```json
+{
+  "DATABASE_URL": "${{MySQL.MYSQL_URL}}",
+  "SECRET_KEY": "REPLACE_WITH_GENERATED_SECRET",
+  "BOOTSTRAP_ADMIN_USERNAME": "admin",
+  "BOOTSTRAP_ADMIN_PASSWORD": "REPLACE_WITH_YOUR_UNIQUE_PASSWORD",
+  "DEMO_CONTENT": "1",
+  "COOKIE_SECURE": "1"
+}
 ```
 
-The startup code constructs and escapes the MySQL URL, including special password characters. It creates missing tables, retries transient MySQL connection errors, refuses SQLite for production, and creates an admin only if the admin table is empty. It never resets an existing password. Do not use placeholder credentials. Keep all secrets in Railway only. Use one replica. Local preview uses its own SQLite DB and remains unchanged.
+The private MYSQL_URL reference is provided by the MySQL service. The startup script normalizes mysql:// to mysql+pymysql://. The original DB_* method remains supported and correctly escapes reserved password characters; DATABASE_URL takes precedence. Use a generated secret of at least 32 characters and a separate password of 12–128 characters, max 256 UTF-8 bytes. Never post either in chat or screenshots. The script now reports specific validation failures without echoing credentials. Do not add a manual PORT unless necessary. No production fallback to SQLite. Existing admin credentials are never reset automatically.
 
 ## 4. Deploy and expose the app
 
-Railway detects the root Dockerfile. Leave build command blank. Set Custom Start Command to `python railway_start.py` if needed (same as Docker CMD). Set Healthcheck Path `/health`, timeout 300 seconds, one replica. Railway supplies PORT; do not hardcode it. Apply changes and deploy. The startup log should report database initialization and Uvicorn listening on 0.0.0.0. If the deployment fails, check configuration and the sanitized logs.
+Railway detects the root Dockerfile. The included railway.toml sets the start command, /health check and restart policy. Leave build command blank. Set Custom Start Command to `python railway_start.py` if needed (same as Docker CMD). Set Healthcheck Path `/health`, timeout 300 seconds, one replica. Railway supplies PORT; do not hardcode it. Apply changes and deploy. The startup log should report database initialization and Uvicorn listening on 0.0.0.0. If the deployment fails, check configuration and the sanitized logs.
 
 In application Settings > Networking > Public Networking > Generate Domain. Visit the actual domain and `/health` (expected JSON `{"status":"ok","database":"connected"}`). Open `/admin/login` and log in using the username and password you set. Once confirmed, remove `BOOTSTRAP_ADMIN_PASSWORD` and redeploy; the existing admin remains. Retain SECRET_KEY and DB_* variables. Never expose the database publicly merely to connect these services.
 

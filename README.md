@@ -1,3 +1,7 @@
+# v3.4 Railway startup repair
+
+See [RAILWAY_SETUP.md](RAILWAY_SETUP.md) for the simplified MySQL URL setup and safe diagnostic logs. Existing UI and data models are unchanged.
+
 # v3.3 — Railway deployment edition
 
 **For Railway, follow [RAILWAY_SETUP.md](RAILWAY_SETUP.md).** It supersedes all earlier hosted deployment commands below. Local preview remains the same. The v3.2 design, photo assets and résumé remain unchanged.

@@ -2,10 +2,9 @@
 import logging
 import os
 import time
-from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from portfolio.database import database, initialize
-from portfolio.production import resolve_database_url, bootstrap_admin
+from portfolio.production import production_settings, bootstrap_admin, ConfigurationError
 
 
 def main():
@@ -13,14 +12,8 @@ def main():
     log = logging.getLogger('folio.production')
     engine = None
     try:
-        url = resolve_database_url()
-        if not url or make_url(url).get_backend_name() != 'mysql':
-            raise ValueError('A persistent MySQL database is required; configure DB_* or DATABASE_URL.')
-        if len(os.getenv('SECRET_KEY', '')) < 32 or os.getenv('SECRET_KEY', '').startswith('REPLACE_'):
-            raise ValueError('Set a random SECRET_KEY of at least 32 characters.')
-        port = int(os.getenv('PORT', '8000'))
-        if not 1 <= port <= 65535:
-            raise ValueError('PORT is outside the allowed range.')
+        url, port = production_settings()
+        log.info('Production configuration validated; connecting to MySQL.')
         os.environ['COOKIE_SECURE'] = '1'
         os.environ['DATABASE_URL'] = url
         engine, sessions = database(url)
@@ -33,18 +26,24 @@ def main():
                 break
             except OperationalError as exc:
                 # Retry connection errors only, not bad credentials or invalid schema.
-                code = getattr(exc.orig, 'args', (None,))[0]
+                args = getattr(exc.orig, 'args', ())
+                code = args[0] if args else None
                 if code not in (2002, 2003, 2006, 2013, 2055) or attempt == 12:
                     raise
                 log.warning('MySQL not ready (attempt %d/12). Retrying in 5 seconds.', attempt)
                 time.sleep(5)
         log.info('Database initialized; starting production web server.')
+    except ConfigurationError as exc:
+        log.error('Configuration: %s', exc)
+        return 1
+    except OperationalError as exc:
+        args = getattr(exc.orig, 'args', ())
+        code = args[0] if args and isinstance(args[0], int) else None
+        hints = {1045: 'Check MySQL username/password references.', 1049: 'Check DB_NAME / MYSQLDATABASE.', 2003: 'Check MySQL service status and private hostname/port.'}
+        log.error('MySQL connection failed (code %s). %s', code, hints.get(code, 'Check the MySQL service and connection settings.'))
+        return 1
     except (ValueError, SQLAlchemyError, ImportError) as exc:
-        if isinstance(exc, ValueError):
-            # Do not print driver parsing errors that could contain credentials.
-            log.error('Invalid production configuration. Check DB_* / DATABASE_URL, SECRET_KEY, PORT and bootstrap password. (%s)', type(exc).__name__)
-        else:
-            log.error('Database setup failed (%s). Check MySQL status, private host and credentials.', type(exc).__name__)
+        log.error('Database or admin initialization failed (%s). Configuration validation passed; check database schema, driver and password hashing support.', type(exc).__name__)
         return 1
     finally:
         if engine is not None:
