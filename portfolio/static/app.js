@@ -239,7 +239,6 @@
 
   const canvas = site.querySelector('.particle-field');
   const ctx = canvas?.getContext('2d');
-  const halo = site.querySelector('.pointer-halo');
   let pointer = null, w = 0, h = 0, dots = [], frame = 0, previous = 0;
   const resize = () => {
     if (!ctx) return;
@@ -274,7 +273,7 @@
   const sync = () => {
     if (frame) cancelAnimationFrame(frame); frame=0;
     if (ctx && !paused() && !document.hidden) { previous=performance.now(); frame=requestAnimationFrame(render); }
-    if (paused()) { ctx?.clearRect(0,0,w,h); halo?.classList.remove('is-visible','is-target'); }
+    if (paused()) ctx?.clearRect(0,0,w,h);
   };
   resize(); sync();
   window.addEventListener('resize',resize,{passive:true});
@@ -285,9 +284,8 @@
   document.addEventListener('pointermove',e=>{
     if(e.pointerType!=='mouse'||!fine.matches||paused()||site.classList.contains('is-intro-loading'))return;
     pointer={x:e.clientX,y:e.clientY};
-    if(halo){halo.style.left=`${e.clientX}px`;halo.style.top=`${e.clientY}px`;halo.classList.add('is-visible');halo.classList.toggle('is-target',!!e.target.closest?.('a,button,.skill-tile,.contact-symbol'));}
   },{passive:true});
-  document.documentElement.addEventListener('pointerleave',()=>{pointer=null;halo?.classList.remove('is-visible','is-target');});
+  document.documentElement.addEventListener('pointerleave',()=>{pointer=null;});
   const targets=site.querySelectorAll('.icon-button,.brand-mark,.nav-contact,.hero-side-note a,.motion-toggle,.actions .button,.quick-contact a,.gallery-controls button,.skill-tile,.contact-symbol,.dialog-close');
   for(const el of targets){
     el.classList.add('magnetic-target');let x=0,y=0;

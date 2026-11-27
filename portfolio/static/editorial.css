@@ -100,11 +100,8 @@
 }
 @media print { .editorial-site *, .editorial-site *::before, .editorial-site *::after { animation:none!important;transition:none!important; } }
 
-/* v3.6 — ambient motion. The canvas and cursor never intercept interaction. */
+/* v3.6 — ambient motion. The canvas never intercepts interaction. */
 .editorial-site .particle-field { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
-.editorial-site .pointer-halo { position:fixed; left:0; top:0; width:30px; height:30px; border:1px solid color-mix(in srgb,var(--ink) 42%,transparent); border-radius:50%; pointer-events:none; z-index:45; opacity:0; translate:-50% -50%; transform:scale(.85); transition:opacity .18s,transform .22s; }
-.editorial-site .pointer-halo.is-visible { opacity:.65; }
-.editorial-site .pointer-halo.is-target { transform:scale(1.55); opacity:.9; }
 .editorial-site .magnetic-target { translate:var(--magnetic-x,0px) var(--magnetic-y,0px); transition:translate .19s ease-out, background .2s, color .2s, transform .2s; }
 .editorial-site .folio-loader[hidden] { display:none!important; }
 .editorial-site .folio-loader { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:var(--bg); color:var(--ink); opacity:1; transition:opacity .25s ease; }
@@ -133,10 +130,8 @@
   .editorial-site.is-intro-loading .hero-side-note,
   .editorial-site.is-intro-loading .landing-strip,
   .editorial-site.is-intro-loading .public-main > .section { animation-play-state:paused; }
-  .editorial-site.effects-paused .pointer-halo { opacity:0; }
   .editorial-site.effects-paused .magnetic-target { translate:0 0; }
 }
 @media (prefers-reduced-motion:no-preference) and (max-width:540px) { .editorial-site .hero-name-outline { animation-duration:6s; animation-delay:-1.8s; } }
-@media (prefers-reduced-motion:reduce) { .particle-field,.pointer-halo,.folio-loader { display:none!important; } .editorial-site .magnetic-target { translate:none; } }
-@media (hover:none),(pointer:coarse) { .editorial-site .pointer-halo { display:none; } }
-@media print { .editorial-site .particle-field,.editorial-site .pointer-halo,.editorial-site .folio-loader { display:none!important; } }
+@media (prefers-reduced-motion:reduce) { .particle-field,.folio-loader { display:none!important; } .editorial-site .magnetic-target { translate:none; } }
+@media print { .editorial-site .particle-field,.editorial-site .folio-loader { display:none!important; } }

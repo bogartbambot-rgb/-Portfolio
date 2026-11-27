@@ -22,3 +22,13 @@
 ## v3.6.1 complete marquee name
 - Python regression suite: 43 passed, including the full surname-first name and single-name profile case.
 - Updated static cache version; no changes to animation timing or backend. Live Railway and browser animation not retested for this release.
+
+## v3.6.2 native cursor
+- Python regression suite: 44 passed (including absence of pointer halo across public pages and retention of particle and magnetic control code).
+- Node syntax checks: app.js and sw.js passed.
+- Live Railway deployment and actual browser pointer motion not retested for this change.
+
+## v3.6.3 GitHub button polish
+- Python regression suite: 45 passed, including GitHub pill markup, external-link safety attributes, and membership in the existing magnetic selector. The fixture explicitly sets a GitHub URL; profiles without a URL still hide the link.
+- Node syntax checks: app.js and sw.js passed.
+- No live Railway or browser pointer-motion test performed for this change.

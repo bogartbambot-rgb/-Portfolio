@@ -230,3 +230,11 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 ## v3.6.1 — Complete animated name
 - The homepage marquee now displays the surname followed by every given name from the profile, e.g. BAGUIO JOHN GABRIEL. The existing one-way animation and all other effects are unchanged.
 - Static asset and service-worker cache version: 3.6.1. No database or Railway settings changes.
+
+## v3.6.2 — Native cursor
+- Removed the custom pointer halo from every public page, including its markup, styling and JavaScript. Native cursor, magnetic controls, reactive particles, marquee and loading intro remain.
+- Static asset and service-worker cache version: 3.6.2. No backend, database or Railway settings changes.
+
+## v3.6.3 — GitHub button polish
+- The homepage GitHub link now uses the same secondary pill button class as Résumé and participates in the existing magnetic hover effect. The external link still opens securely in a new tab.
+- Static asset and service-worker cache version: 3.6.3. No backend, database or Railway settings changes.

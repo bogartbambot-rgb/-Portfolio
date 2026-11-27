@@ -22,6 +22,38 @@ def test_proxy_safe_static_assets(tmp_path):
                 assert asset.headers['x-content-type-options'] == 'nosniff'
                 assert len(asset.content) > 100
         sw = client.get('/sw.js')
-        assert 'folio-public-v3.6.1' in sw.text
+        assert 'folio-public-v3.6.3' in sw.text
         for path in paths:
             assert path in sw.text
+
+
+def test_native_cursor_without_halo(tmp_path):
+    app = create_app('sqlite:///'+str(tmp_path/'cursor.db'), 'test-secret-'*5, demo=True, secure=True)
+    with TestClient(app) as client:
+        for page in ('/', '/projects', '/skills', '/about', '/achievements', '/trainings', '/resume', '/contact'):
+            html = client.get(page).text
+            assert 'pointer-halo' not in html
+            assert 'particle-field' in html
+            assert 'folio-loader' in html
+        js = client.get('/static/app.js?v=3.6.3').text
+        css = client.get('/static/editorial.css?v=3.6.3').text
+        assert 'pointer-halo' not in js + css
+        assert 'magnetic-target' in js and 'magnetic-target' in css
+        assert 'pointer={x:e.clientX,y:e.clientY}' in js
+
+
+def test_hero_github_matches_resume_and_magnetic_controls(tmp_path):
+    app = create_app('sqlite:///'+str(tmp_path/'github.db'), 'test-secret-'*5, demo=True, secure=True)
+    with TestClient(app) as client:
+        from portfolio.models import Profile
+        from sqlalchemy import select
+        with app.state.sessions.begin() as db:
+            db.scalar(select(Profile)).github = 'https://github.com/example'
+        html = client.get('/').text
+        actions = re.search(r'<div class="actions">(.*?)</div>', html, re.S).group(1)
+        assert '<a class="button secondary" href="/resume">' in actions
+        assert re.search(r'<a class="button secondary" href="https://github\.com/[^" ]+" target="_blank" rel="noopener noreferrer">GitHub ↗</a>', actions)
+        js = client.get('/static/app.js?v=3.6.3').text
+        css = client.get('/static/editorial.css?v=3.6.3').text
+        assert '.actions .button' in js
+        assert '.editorial-site .button{border-radius:30px' in css
