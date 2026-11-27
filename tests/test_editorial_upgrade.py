@@ -56,3 +56,22 @@ def test_non_destructive_award_table_upgrade(tmp_path):
         assert len(db.scalars(select(Project)).all())==2
         assert db.scalars(select(AwardImage)).all()==[]
     engine.dispose()
+
+
+
+def test_decorative_diagonal_arrows_removed(client):
+    from pathlib import Path
+    from html import unescape
+    root = Path(__file__).resolve().parents[1] / 'portfolio'
+    for path in list((root / 'templates').glob('*.html')) + [root / 'static' / 'offline.html']:
+        assert '\u2197' not in unescape(path.read_text(encoding='utf-8')), path.name
+    for page in ('/', '/projects', '/skills', '/about', '/achievements', '/trainings', '/resume', '/contact', '/admin/login', '/static/offline.html', '/not-found'):
+        assert '\u2197' not in unescape(client.get(page).text), page
+    gallery = client.get('/projects').text
+    assert 'aria-label="Previous project">←</button>' in gallery
+    assert 'aria-label="Next project">→</button>' in gallery
+    assert 'gallery-art-arrow' not in gallery
+    assert 'aria-label="Back to top"' in client.get('/').text
+    login(client)
+    for page in ('/admin', '/admin/profile', '/admin/photo', '/admin/projects/new'):
+        assert '\u2197' not in unescape(client.get(page).text), page

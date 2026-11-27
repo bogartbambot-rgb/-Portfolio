@@ -32,3 +32,8 @@
 - Python regression suite: 45 passed, including GitHub pill markup, external-link safety attributes, and membership in the existing magnetic selector. The fixture explicitly sets a GitHub URL; profiles without a URL still hide the link.
 - Node syntax checks: app.js and sw.js passed.
 - No live Railway or browser pointer-motion test performed for this change.
+
+## v3.6.4 Clean buttons and cards
+- Python regression suite: 46 passed (8.48 seconds), including new public/admin template and route checks for decorative diagonal arrow removal and retention of functional gallery navigation.
+- JavaScript and service-worker syntax: passed. Backend, database configuration and motion JavaScript unchanged.
+- Live Railway deployment and visual browser checks were not performed for this release.

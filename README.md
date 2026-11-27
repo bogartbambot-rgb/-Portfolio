@@ -238,3 +238,7 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 ## v3.6.3 — GitHub button polish
 - The homepage GitHub link now uses the same secondary pill button class as Résumé and participates in the existing magnetic hover effect. The external link still opens securely in a new tab.
 - Static asset and service-worker cache version: 3.6.3. No backend, database or Railway settings changes.
+
+## v3.6.4 — Clean buttons and cards
+- Removed decorative diagonal up-right arrows from public and admin templates, project artwork and offline fallback. Functional navigation arrows remain.
+- Updated static asset and service-worker cache version to 3.6.4. No backend or Railway configuration changes.
