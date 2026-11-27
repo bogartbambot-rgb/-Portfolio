@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select, text, func
 from sqlalchemy.exc import SQLAlchemyError
 from .database import database, initialize
-from .models import Profile, Project, Achievement, Skill, Admin, Message, Portrait
+from .models import Profile, Project, Achievement, Skill, Admin, Message, Portrait, Resume, Training
 from .portrait import normalize_photo
 from .security import hash_password, verify_password, valid_url, valid_email, csrf_token, csrf_valid
 
@@ -19,12 +19,14 @@ ROOT = Path(__file__).resolve().parent
 log = logging.getLogger(__name__)
 # Field specs: name, label, widget, maximum length, required.
 FIELDS = {
+ 'resume': [(key,label,'textarea',limit,False) for key,label,limit in [('contact','Contact',1000),('skills','Skills',2000),('languages','Languages',1000),('references','References (public)',1500),('summary','Profile summary',2500),('experience','Work experience',6000),('education','Education',4000)]],
  'profile': [('name','Display name','text',100,True),('headline','Headline','text',160,True),('bio','Hero introduction','textarea',1500,True),('about','About me','textarea',4000,True),('location','Location','text',120,False),('availability','Availability','text',100,False),('github','GitHub profile URL','url',500,False),('linkedin','LinkedIn URL','url',500,False),('email','Public email (optional)','email',254,False)],
  'projects': [('title','Project title','text',120,True),('category','Category','text',80,True),('description','Description','textarea',4000,True),('stack','Technologies (comma separated)','text',500,False),('repo','Repository URL','url',500,False),('live','Live demo URL','url',500,False),('image','Screenshot URL (optional)','url',500,False),('accent','Card accent','accent',20,True),('position','Display order','number',0,False),('published','Publish on portfolio','checkbox',0,False)],
  'achievements': [('title','Achievement title','text',150,True),('issuer','Issuer / organization','text',120,False),('year','Year / date','text',30,False),('description','Description','textarea',3000,False),('link','Certificate or reference URL','url',500,False),('position','Display order','number',0,False),('published','Publish on portfolio','checkbox',0,False)],
  'skills': [('name','Skill name','text',80,True),('category','Category','text',80,True),('position','Display order','number',0,False)],
 }
-MODELS = {'projects':Project,'achievements':Achievement,'skills':Skill}
+FIELDS['trainings'] = FIELDS['achievements'] + [('image','Event photo URL (optional)','url',500,False)]
+MODELS = {'projects':Project,'achievements':Achievement,'skills':Skill,'trainings':Training}
 
 def validate(form, fields):
     values, errors = {}, {}
@@ -107,7 +109,8 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
         try: return dict(parse_qsl(data.decode('utf-8'),keep_blank_values=True,max_num_fields=40))
         except (ValueError, UnicodeError): raise HTTPException(400,'Invalid form.')
     def public_context(db):
-        return dict(has_photo=db.scalar(select(Portrait.id).where(Portrait.id==1)) is not None,profile=db.get(Profile,1),projects=db.scalars(select(Project).where(Project.published.is_(True)).order_by(Project.position,Project.id)).all(),achievements=db.scalars(select(Achievement).where(Achievement.published.is_(True)).order_by(Achievement.position,Achievement.id)).all(),skills=db.scalars(select(Skill).order_by(Skill.position,Skill.id)).all())
+        portrait=db.get(Portrait,1)
+        return dict(trainings=db.scalars(select(Training).where(Training.published.is_(True)).order_by(Training.position,Training.id)).all(),resume=db.get(Resume,1),has_photo=portrait is not None,profile=db.get(Profile,1),projects=db.scalars(select(Project).where(Project.published.is_(True)).order_by(Project.position,Project.id)).all(),achievements=db.scalars(select(Achievement).where(Achievement.published.is_(True)).order_by(Achievement.position,Achievement.id)).all(),skills=db.scalars(select(Skill).order_by(Skill.position,Skill.id)).all())
     @app.middleware('http')
     async def headers(request,call_next):
         response=await call_next(request)
@@ -149,14 +152,20 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
             item=db.get(Portrait,1)
             if not item: raise HTTPException(404,'No profile photo uploaded.')
             return Response(item.image,media_type='image/jpeg')
+    @app.get('/hero-photo')
+    def hero_photo():
+        # Homepage image is independent of the formal database portrait.
+        return FileResponse(ROOT/'assets'/'owner-home.png',media_type='image/png')
     @app.get('/')
     @app.get('/projects')
     @app.get('/about')
+    @app.get('/skills')
+    @app.get('/trainings')
     @app.get('/achievements')
     @app.get('/resume')
     @app.get('/contact')
     def home(request:Request):
-        page={'/':'home','/projects':'work','/about':'about','/achievements':'achievements','/resume':'resume','/contact':'contact'}[request.url.path]
+        page={'/':'home','/projects':'work','/about':'about','/skills':'skills','/trainings':'trainings','/achievements':'achievements','/resume':'resume','/contact':'contact'}[request.url.path]
         with sessions() as db:
             return render(request,'home.html',page=page,**public_context(db),notice=request.session.pop('flash',None) if page=='contact' else None,errors={},form={})
     @app.post('/contact')
@@ -217,11 +226,26 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
             profile=db.get(Profile,1)
             for k,v in values.items(): setattr(profile,k,v)
         flash(request,'Profile updated.'); return redirect('/admin')
+    @app.get('/admin/resume')
+    def resume_edit(request:Request):
+        with sessions() as db:
+            if not admin_user(request,db): return redirect('/admin/login')
+            return render(request,'editor.html',section='resume',fields=FIELDS['resume'],values=db.get(Resume,1),errors={},heading='Edit résumé (public)',action='/admin/resume',notice=request.session.pop('flash',None))
+    @app.post('/admin/resume')
+    async def resume_save(request:Request):
+        form=await get_form(request)
+        with sessions.begin() as db:
+            if not admin_user(request,db): return redirect('/admin/login')
+            require_csrf(request,form); values,errors=validate(form,FIELDS['resume'])
+            if errors: return render(request,'editor.html',422,section='resume',fields=FIELDS['resume'],values=values,errors=errors,heading='Edit résumé (public)',action='/admin/resume')
+            item=db.get(Resume,1)
+            for k,v in values.items(): setattr(item,k,v)
+        flash(request,'Résumé updated.'); return redirect('/admin/resume')
     @app.get('/admin/photo')
     def photo_editor(request:Request):
         with sessions() as db:
             if not admin_user(request,db): return redirect('/admin/login')
-            return render(request,'photo.html',profile=db.get(Profile,1),has_photo=db.scalar(select(Portrait.id).where(Portrait.id==1)) is not None,notice=request.session.pop('flash',None))
+            return render(request,'photo.html',profile=db.get(Profile,1),has_photo=db.get(Portrait,1) is not None,notice=request.session.pop('flash',None))
     @app.post('/admin/photo')
     async def photo_upload(request:Request):
         with sessions() as db:

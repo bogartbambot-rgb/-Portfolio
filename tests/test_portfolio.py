@@ -142,13 +142,141 @@ def test_photo_upload_shared_and_remove(client):
     from io import BytesIO
     buf=BytesIO(); Image.new('RGB',(80,100),'red').save(buf,format='PNG'); data=buf.getvalue()
     assert client.post('/admin/photo',content=data,headers={'content-type':'image/png'}).status_code==401
-    assert client.get('/profile-photo').status_code==404
+    assert client.get('/profile-photo').status_code==200
     login(client); t=token(client,'/admin/photo')
     headers={'content-type':'image/png','x-csrf-token':t}
     assert client.post('/admin/photo',content=data,headers={'content-type':'image/png'}).status_code==403
     assert client.post('/admin/photo',content=b'invalid',headers=headers).status_code==422
     assert client.post('/admin/photo',content=data,headers=headers).status_code==200
-    for path in ['/','/resume']: assert 'src="/profile-photo"' in client.get(path).text
+    for path in ['/about','/resume']: assert 'src="/profile-photo"' in client.get(path).text
+    assert 'src="/hero-photo"' in client.get('/').text
     assert client.get('/profile-photo').headers['content-type']=='image/jpeg'
     assert post(client,'/admin/photo/remove',{},'/admin/photo').status_code==303
     assert client.get('/profile-photo').status_code==404
+
+
+def test_personalized_resume_blank(client):
+    from portfolio.models import Resume
+    from pathlib import Path
+    assert 'Computer Engineering student' in client.get('/').text
+    assert 'Python developer &amp; problem solver.' not in client.get('/').text
+    r=client.get('/resume'); assert r.status_code==200
+    for label in ['Contact','Skills','Languages','References','Profile','Work experience','Education']:
+        assert f'<h3>{label}</h3>' in r.text
+    assert 'src="/profile-photo"' in r.text and 'src="/hero-photo"' in client.get('/').text
+    assert client.get('/profile-photo').content == (Path(__file__).resolve().parents[1]/'portfolio/assets/owner-portrait.jpg').read_bytes()
+    with client.app.state.sessions() as db:
+        item=db.get(Resume,1)
+        assert all(getattr(item,k)=='' for k in ['contact','skills','languages','references','summary','experience','education'])
+
+def test_resume_admin_edit(client):
+    assert client.get('/admin/resume',follow_redirects=False).headers['location']=='/admin/login'
+    assert client.post('/admin/resume',data={'summary':'unauthorized'},follow_redirects=False).status_code==303
+    login(client)
+    assert client.post('/admin/resume',data={'summary':'bad'}).status_code==403
+    assert post(client,'/admin/resume',{'summary':'a'*2501},'/admin/resume').status_code==422
+    assert post(client,'/admin/resume',{'summary':'Example <script>','education':'Line 1\nLine 2'},'/admin/resume').status_code==303
+    html=client.get('/resume').text
+    assert 'Example &lt;script&gt;' in html and 'Line 1\nLine 2' in html
+    assert post(client,'/admin/resume',{},'/admin/resume').status_code==303
+    assert 'Résumé content has not been added yet.' in client.get('/resume').text
+
+def test_upgrade_and_repeat_startup(tmp_path):
+    from portfolio.database import database, initialize
+    from portfolio.models import Base, Profile, Portrait, Resume, AppUpdate
+    engine,sessions=database('sqlite:///'+str(tmp_path/'legacy.db'))
+    Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name not in ('resumes','app_updates','trainings')])
+    with sessions.begin() as db:
+        db.add(Profile(id=1,name='Your Name',headline='Python developer & problem solver.',bio='Keep this bio'))
+        db.add(Project(title='Keep project',description='Existing content'))
+        db.add(Admin(username='admin',password_hash='existing hash'))
+    initialize(engine,sessions,True)
+    with sessions.begin() as db:
+        p=db.get(Profile,1); assert p.name=='John Gabriel Baguio' and p.headline=='Computer Engineering student' and p.bio=='Keep this bio'
+        assert db.scalar(select(Project)).title=='Keep project'
+        assert db.scalar(select(Admin)).password_hash=='existing hash'
+        assert db.get(Portrait,1).image and db.get(Resume,1).summary==''
+        assert db.get(AppUpdate,'personalization-v2.1') is not None
+        db.delete(db.get(Portrait,1)); p.headline='New custom role'; db.get(Resume,1).education='My future education'
+    initialize(engine,sessions,True)
+    with sessions() as db:
+        assert db.get(Portrait,1) is None and db.get(Profile,1).headline=='New custom role'
+        assert db.get(Resume,1).education=='My future education'
+    engine.dispose()
+
+
+def test_editorial_pages_and_cutout(client):
+    from PIL import Image
+    from io import BytesIO
+    for path in ['/skills','/trainings']:
+        assert client.get(path).status_code==200
+    response=client.get('/hero-photo'); assert response.status_code==200
+    assert Image.open(BytesIO(response.content)).mode=='RGBA'
+    assert '/hero-photo' in client.get('/').text
+    assert '/hero-photo' not in client.get('/resume').text
+    assert 'editorial.css' in client.get('/sw.js').text
+    assert client.get('/static/editorial.css').status_code==200
+    login(client)
+    assert post(client,'/admin/photo/remove',{},'/admin/photo').status_code==303
+    assert client.get('/hero-photo').content==response.content
+    assert '/hero-photo' in client.get('/').text
+    assert 'src="/profile-photo"' not in client.get('/resume').text
+
+
+def test_training_crud(client):
+    from portfolio.models import Training
+    assert client.get('/admin/trainings',follow_redirects=False).status_code==303
+    login(client)
+    data=dict(title='Example workshop',issuer='Example organizer',description='Training description',year='2026',link='https://example.com/certificate',image='https://example.com/photo.png')
+    assert post(client,'/admin/trainings/new',data).status_code==303
+    assert 'Example workshop' not in client.get('/trainings').text
+    with client.app.state.sessions() as db: item_id=db.scalar(select(Training)).id
+    assert post(client,f'/admin/trainings/{item_id}/edit',dict(data,published='on')).status_code==303
+    assert 'Example workshop' in client.get('/trainings').text
+    assert post(client,f'/admin/trainings/{item_id}/delete',{}).status_code==303
+    assert 'Example workshop' not in client.get('/trainings').text
+
+
+def test_home_photo_independent_of_formal_photo(client):
+    from pathlib import Path
+    from io import BytesIO
+    from PIL import Image
+    assets=Path(__file__).resolve().parents[1]/'portfolio/assets'
+    original=client.get('/profile-photo').content
+    casual=client.get('/hero-photo').content
+    assert original==(assets/'owner-portrait.jpg').read_bytes()
+    assert casual==(assets/'owner-home.png').read_bytes()
+    assert 'src="/hero-photo"' in client.get('/').text
+    assert 'src="/profile-photo"' in client.get('/resume').text
+    login(client)
+    buf=BytesIO(); Image.new('RGB',(50,50),'blue').save(buf,format='PNG')
+    assert client.post('/admin/photo',content=buf.getvalue(),headers={'content-type':'image/png','x-csrf-token':token(client,'/admin/photo')}).status_code==200
+    assert client.get('/profile-photo').content!=original
+    assert client.get('/hero-photo').content==casual
+
+
+def test_v32_portrait_upgrade_preserves_other_data(tmp_path):
+    from pathlib import Path
+    from portfolio.database import database, initialize
+    from portfolio.models import Portrait, Resume, Profile, AppUpdate
+    engine,sessions=database('sqlite:///'+str(tmp_path/'upgrade.db'))
+    initialize(engine,sessions,True)
+    with sessions.begin() as db:
+        db.delete(db.get(AppUpdate,'formal-portrait-v3.2'))
+        db.get(Portrait,1).image=b'old photo'
+        db.get(Resume,1).education='Retain existing education'
+        db.get(Profile,1).bio='Retain existing bio'
+        db.add(Admin(username='owner',password_hash='existing hash'))
+    initialize(engine,sessions,True)
+    with sessions.begin() as db:
+        assert db.get(Portrait,1).image==(Path(__file__).resolve().parents[1]/'portfolio/assets/owner-portrait.jpg').read_bytes()
+        assert db.get(Resume,1).education=='Retain existing education'
+        assert db.get(Profile,1).bio=='Retain existing bio'
+        assert db.scalar(select(Admin)).password_hash=='existing hash'
+        assert len(db.scalars(select(Project)).all())==2
+        assert db.get(AppUpdate,'formal-portrait-v3.2') is not None
+        db.get(Portrait,1).image=b'new owner edit'
+    initialize(engine,sessions,True)
+    with sessions() as db:
+        assert db.get(Portrait,1).image==b'new owner edit'
+    engine.dispose()

@@ -9,7 +9,7 @@ class Profile(Base):
     __tablename__ = 'profile'
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), default='John Gabriel Baguio')
-    headline: Mapped[str] = mapped_column(String(160), default='Python developer & problem solver.')
+    headline: Mapped[str] = mapped_column(String(160), default='Computer Engineering student')
     bio: Mapped[str] = mapped_column(Text, default='I build practical, reliable web applications with thoughtful interfaces and a focus on clean code.')
     about: Mapped[str] = mapped_column(Text, default='My interests include full-stack development, database design, and building software that solves everyday problems.')
     location: Mapped[str] = mapped_column(String(120), default='Philippines')
@@ -71,3 +71,31 @@ class Portrait(Base):
     __tablename__ = "portraits"
     id: Mapped[int] = mapped_column(primary_key=True)
     image: Mapped[bytes] = mapped_column(LargeBinary().with_variant(MEDIUMBLOB(), "mysql"))
+
+
+class AppUpdate(Base):
+    __tablename__ = 'app_updates'
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)
+
+class Resume(Base):
+    __tablename__ = 'resumes'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contact: Mapped[str] = mapped_column(Text, default='')
+    skills: Mapped[str] = mapped_column(Text, default='')
+    languages: Mapped[str] = mapped_column(Text, default='')
+    references: Mapped[str] = mapped_column(Text, default='')
+    summary: Mapped[str] = mapped_column(Text, default='')
+    experience: Mapped[str] = mapped_column(Text, default='')
+    education: Mapped[str] = mapped_column(Text, default='')
+
+class Training(Base):
+    __tablename__ = 'trainings'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(150))
+    issuer: Mapped[str] = mapped_column(String(120), default='')
+    year: Mapped[str] = mapped_column(String(30), default='')
+    description: Mapped[str] = mapped_column(Text, default='')
+    link: Mapped[str] = mapped_column(String(500), default='')
+    image: Mapped[str] = mapped_column(String(500), default='')
+    published: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)

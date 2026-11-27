@@ -1,7 +1,7 @@
 // Deliberately never cache HTML, contact forms, private admin routes, or photo data.
-const CACHE = 'folio-public-v2.0.0';
-const ASSETS = ['/static/style.css','/static/app.js','/static/mark.svg','/static/icon-192.png','/static/icon-512.png','/static/icon-maskable.png','/static/offline.html'];
-const PUBLIC = new Set(['/','/projects','/about','/achievements','/resume','/contact']);
+const CACHE = 'folio-public-v3.2.0';
+const ASSETS = ['/static/style.css','/static/editorial.css','/static/app.js','/static/mark.svg','/static/icon-192.png','/static/icon-512.png','/static/icon-maskable.png','/static/offline.html'];
+const PUBLIC = new Set(['/','/projects','/about','/skills','/trainings','/achievements','/resume','/contact']);
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('folio-public-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch', event => {

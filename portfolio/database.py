@@ -1,7 +1,8 @@
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.engine import make_url
-from .models import Base, Profile, Project, Skill
+from pathlib import Path
+from .models import Base, Profile, Project, Skill, Portrait, Resume, AppUpdate
 
 def database(url):
     parsed = make_url(url)
@@ -19,6 +20,20 @@ def initialize(engine, sessions, demo=False):
     Base.metadata.create_all(engine)
     with sessions.begin() as db:
         existing = db.get(Profile, 1)
+        # Apply the requested personalization once; subsequent owner edits/removals persist.
+        if db.get(AppUpdate, 'personalization-v2.1') is None:
+            photo = Path(__file__).resolve().parent / 'assets' / 'owner-portrait.jpg'
+            db.merge(Portrait(id=1, image=photo.read_bytes()))
+            if existing is not None and existing.headline.rstrip('.') == 'Python developer & problem solver':
+                existing.headline = 'Computer Engineering student'
+            db.add(AppUpdate(key='personalization-v2.1'))
+        # v3.2 installs the requested formal portrait once, including existing databases.
+        if db.get(AppUpdate, 'formal-portrait-v3.2') is None:
+            photo = Path(__file__).resolve().parent / 'assets' / 'owner-portrait.jpg'
+            db.merge(Portrait(id=1, image=photo.read_bytes()))
+            db.add(AppUpdate(key='formal-portrait-v3.2'))
+        if db.get(Resume, 1) is None:
+            db.add(Resume(id=1))
         if existing is not None:
             if existing.name == "Your Name": existing.name = "John Gabriel Baguio"
             return

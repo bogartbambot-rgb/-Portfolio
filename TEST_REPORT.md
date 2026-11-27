@@ -1,8 +1,7 @@
-# Folio v2.0 verification
+# Folio v3.2 test report
 
-- Python pytest: **17 passed**, including existing authentication, CRUD, CSRF, input validation, contact, session revocation tests adapted to dedicated public routes, plus new route/manifest and portrait upload/share/removal tests.
-- MySQL dialect: 7 table definitions compiled successfully, including MEDIUMBLOB for the portrait. No live MySQL database was available.
-- Chromium offline rendering from actual server-rendered HTML: desktop home, project and résumé pages, admin photo page, and mobile home; project filtering/search, theme switching, mobile menu, install-help dialog and horizontal overflow checks passed. Direct browser network navigation was blocked by the test environment, so these are offline rendering and interaction checks rather than end-to-end live browser checks.
-- PWA: manifest, icon and service worker endpoints verified by HTTP tests; JavaScript syntax checked. Actual service worker lifecycle, offline navigation and native installation on a real device must be tested after deploying to HTTPS or localhost.
-- Deployment: not performed in the user's Railway account.
-- No actual profile photo or résumé content was supplied. Portrait tests used a generated solid-color test image only; it is not included in the release.
+- 24 automated pytest tests passed on temporary SQLite databases, including a new regression test for one-time replacement of the stored formal portrait while preserving other data and subsequent owner edits.
+- Python compilation and service worker JavaScript syntax checks passed.
+- Chromium offline rendering of actual FastAPI responses: Home at 1440, 768 and 390px, Résumé at 1440px; image loading and horizontal overflow checked. CSS and photo responses embedded for these previews; not a live server browser test.
+- Original supplied transparent portrait used; disconnected alpha noise cleaned, CV photo composited on slate background. No generated mockup used. Existing résumé layout and content remain unchanged. No new dependencies or database tables.
+- Not tested: live MySQL, actual deployment, service worker lifecycle, or PWA installation on physical devices. Cache bumped to v3.2.

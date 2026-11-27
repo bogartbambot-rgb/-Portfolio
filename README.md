@@ -1,4 +1,37 @@
-# Folio / Python — Personal Developer Portfolio v2.0
+# v3.2 — Formal portrait update
+
+Home, About and Résumé now use the supplied suit-and-tie photo. The homepage uses a transparent bundled image with a soft CSS fade; About and Résumé use the database JPEG on a slate background. The one-time `formal-portrait-v3.2` update intentionally replaces the prior database portrait, but later owner edits and removals persist. Résumé fields and layout are untouched. Back up before upgrade. No new dependencies.
+
+# Folio / Python v3.0 — Editorial Portfolio Edition
+
+Inspired by the supplied 76-second video reference. The existing FastAPI, SQLAlchemy, SQLite preview, MySQL deployment, admin login, original résumé template and contact inbox remain in place.
+
+## v3.0 update
+- Floating monochrome navigation and full-size portrait with outlined animated name (pause control and reduced-motion support).
+- Coverflow-style featured project gallery and searchable project archive. Project screenshots remain editable in admin; when none are supplied, the gallery displays title/technology artwork rather than another person's screenshot.
+- Separate Skills and Trainings & Hackathons pages; training records have their own authenticated CRUD management at `/admin/trainings` and are unpublished by default.
+- All three pages use the new formal portrait initially. Home remains independently bundled.
+- Dark/light themes, responsive navigation, service worker cache v3.2 and offline fallback. PWA needs HTTPS or localhost and browser support.
+- Existing projects, profile, photo, résumé, credentials and messages are retained when the existing v2.1 database is reused. `create_all` adds the new `trainings` table; do not reset the database. Older v1/v2 installs still apply the original v2.1 personalization migration once.
+
+## Upgrade (Windows PowerShell)
+1. Stop the server. Back up the existing folder and database. Extract this archive to Downloads.
+2. Copy updated source files without overwriting Git, the virtual environment, secrets or database files:
+```powershell
+$source = "$env:USERPROFILE\Downloads\Folio_Python_PWA_v3.2\folio-python"
+$repo = "$env:USERPROFILE\Downloads\Folio_Python_Fullstack_v1.0\folio-python"
+robocopy "$source" "$repo" /E /XD .git .venv instance __pycache__ .pytest_cache /XF .env *.db *.db-wal *.db-shm /R:2 /W:1
+cd "$repo"
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe manage.py preview
+```
+3. Open http://127.0.0.1:8000/. If old CSS is cached, hard refresh or unregister the previous service worker in browser developer tools, then reload.
+4. After local verification, stop the server and run `git status`, inspect staged files after `git add .`, commit, and `git push origin main`. No new Git repository required. The bundled portrait is public if pushed to a public repo.
+
+## Previous documentation (v2.1; screenshots and route lists may refer to the older layout)
+
+# Folio / Python — Personal Developer Portfolio v2.1
 
 A full-stack portfolio with a responsive public site and a private content-management workspace. Built with Python, FastAPI, Jinja2, SQLAlchemy, and MySQL. No Node.js or frontend build step is required.
 
@@ -13,11 +46,18 @@ A full-stack portfolio with a responsive public site and a private content-manag
 
 The profile name is John Gabriel Baguio. The bio, availability and skills are editable examples, not verified personal details. CvSU QueueWise and MindTrack are prefilled project examples. Confirm the descriptions, roles, tech stacks and links before publishing. No actual awards, GitHub username, email address, or certificate links have been invented. The contact form stores messages in the owner inbox; it does not send email notifications.
 
-## What is new in v2.0
+## What is new in v2.1
+
+- The formal owner photo appears on About and Résumé; Home uses an independent bundled formal portrait. A one-time database update installs the photo (replacing an existing portrait if any), and changes the original default headline to `Computer Engineering student`. Later edits and photo removals are preserved across restarts. A custom headline is not overwritten; edit it in `/admin/profile` if necessary.
+- The résumé follows the supplied two-column reference layout with a navy header, circular portrait, gray sidebar, and section headings. All seven résumé fields start empty; no example facts are included. Use `/admin/resume` to enter text later. All saved résumé fields are public, including any contact or reference information.
+- The initial photo is included in `portfolio/assets/owner-portrait.jpg`, normalized with image metadata removed. If you push this version to a public repository, the photo is publicly downloadable from that repository, even after removing it from the admin dashboard. Only publish if you intend that.
+- Backup first. Keep your `.git`, `.env`, `.venv`, and `instance/` directories. Startup creates two additional tables (`resumes`, `app_updates`) and applies the one-time update; existing projects, achievements, messages and accounts remain. The database user needs CREATE permission. PWA cache version bumped to v2.1. No new package requirements.
+
+## What was new in v2.0
 
 - Dedicated routes: `/`, `/projects`, `/about`, `/achievements`, `/resume`, `/contact`. Home dashboard cards and the navigation open the relevant page directly.
 - John Gabriel Baguio is the default identity. Existing profiles named exactly `Your Name` are updated on startup; other edited names are preserved.
-- Owner-only **Profile photo** section at `/admin/photo`. Upload one JPG, PNG or WebP (up to 8 MB, max 20 megapixels), then Home and Résumé use the same photo. Images are re-encoded as JPEG with metadata stripped and stored in the database, not on Railway's ephemeral filesystem. No personal picture was supplied, so the JG placeholder remains until you upload yours. The uploaded portrait becomes public. The résumé deliberately contains no personal résumé content yet.
+- Owner-only **Profile photo** section at `/admin/photo`. Upload one JPG, PNG or WebP (up to 8 MB, max 20 megapixels), then About and Résumé use the same formal photo. Home uses the bundled `portfolio/assets/owner-home.png` separately. Images are re-encoded as JPEG with metadata stripped and stored in the database, not on Railway's ephemeral filesystem. A JG placeholder appears on the formal-photo pages if the portrait is removed. To change or remove the homepage portrait, update the bundled image and redeploy. The uploaded portrait becomes public. The résumé starts with no additional personal résumé content.
 - PWA manifest, icons, install button with browser-specific help, and service worker. Public pages require a connection; an offline fallback is provided. Private pages, form responses and photos are never cached by the service worker. Install support depends on the browser; use HTTPS for deployment or localhost for preview.
 - Project search, category filters, interactive cards and frame, page transitions, keyboard focus and reduced-motion support.
 

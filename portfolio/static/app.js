@@ -75,3 +75,38 @@
   }
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();
+
+// Accessible, manually controlled project coverflow. No auto-advance.
+(() => {
+  const gallery=document.querySelector('.work-gallery');
+  if(!gallery)return;
+  const slides=Array.from(gallery.querySelectorAll('.gallery-item'));
+  const prev=gallery.querySelector('.gallery-prev'),next=gallery.querySelector('.gallery-next');
+  let active=0;
+  const show=index=>{
+    active=(index+slides.length)%slides.length;
+    slides.forEach((slide,i)=>{
+      const current=i===active, before=slides.length>2&&i===(active-1+slides.length)%slides.length, after=slides.length>1&&i===(active+1)%slides.length;
+      slide.classList.toggle('is-active',current);slide.classList.toggle('is-prev',before);slide.classList.toggle('is-next',after);
+      const art=slide.querySelector('button');art.setAttribute('aria-pressed',String(current));art.tabIndex=current||before||after?0:-1;
+      slide.querySelector('.gallery-details').hidden=!current;
+    });
+    gallery.querySelector('.gallery-count').textContent=`${String(active+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
+  };
+  slides.forEach((slide,i)=>slide.querySelector('button').addEventListener('click',()=>show(i)));
+  prev.addEventListener('click',()=>show(active-1));next.addEventListener('click',()=>show(active+1));
+  gallery.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(active+(e.key==='ArrowRight'?1:-1));(e.key==='ArrowRight'?next:prev).focus();}});
+  gallery.querySelectorAll('.gallery-details a').forEach(a=>a.addEventListener('click',()=>{const all=document.querySelector('.filter[data-filter="all"]');if(all)all.click();const search=document.querySelector('#project-search');if(search){search.value='';search.dispatchEvent(new Event('input'));}}));
+  prev.disabled=next.disabled=slides.length<2;show(0);
+})();
+
+(() => {
+  const button=document.querySelector('.motion-toggle'), name=document.querySelector('.hero-name-outline');
+  if(!button||!name)return;
+  button.addEventListener('click',()=>{
+    const paused=name.classList.toggle('motion-paused');
+    button.setAttribute('aria-pressed',String(paused));
+    button.setAttribute('aria-label',paused?'Resume name animation':'Pause name animation');
+    button.title=paused?'Resume name animation':'Pause name animation';button.textContent=paused?'▶':'Ⅱ';
+  });
+})();

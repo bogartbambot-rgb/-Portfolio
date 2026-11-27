@@ -1,0 +1,25 @@
+<section class="section resume-section">
+  <div class="section-head"><div><p class="kicker">05 / RÉSUMÉ</p><h2>Résumé<span class="accent">.</span></h2></div></div>
+  <article class="cv-sheet" aria-label="Résumé of {{ profile.name }}">
+    <header class="cv-header">
+      <div class="cv-photo">{% if has_photo %}<img src="/profile-photo" alt="Portrait of {{ profile.name }}">{% else %}<span>JG</span>{% endif %}</div>
+      <div class="cv-identity"><h2>{{ profile.name }}</h2><p>{{ profile.headline }}</p></div>
+    </header>
+    <div class="cv-columns">
+      <aside class="cv-sidebar">
+        {% for label,key in [('Contact','contact'),('Skills','skills'),('Languages','languages'),('References','references')] %}
+        <section class="cv-block cv-side-{{ key }}"><h3>{{ label }}</h3><div class="cv-content">{{ resume[key] }}</div></section>
+        {% endfor %}
+      </aside>
+      <div class="cv-main">
+        {% for label,key in [('Profile','summary'),('Work experience','experience'),('Education','education')] %}
+        <section class="cv-block cv-main-{{ key }}">
+          <span class="cv-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{% if key=='summary' %}<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2z"/>{% elif key=='experience' %}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 13h18m-10 0v2h2v-2"/>{% else %}<path d="m2 9 10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6m4-2v7"/>{% endif %}</svg></span>
+          <h3>{{ label }}</h3><div class="cv-content">{{ resume[key] }}</div>
+        </section>
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+  {% if not (resume.contact or resume.skills or resume.languages or resume.references or resume.summary or resume.experience or resume.education) %}<p class="cv-note">Résumé content has not been added yet.</p>{% endif %}
+</section>
