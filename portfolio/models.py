@@ -99,3 +99,10 @@ class Training(Base):
     image: Mapped[str] = mapped_column(String(500), default='')
     published: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class AwardImage(Base):
+    """Optional image metadata, separate table for non-destructive upgrades."""
+    __tablename__ = 'award_images'
+    achievement_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    url: Mapped[str] = mapped_column(String(500))

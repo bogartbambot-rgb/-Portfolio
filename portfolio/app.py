@@ -12,7 +12,7 @@ from sqlalchemy import select, text, func
 from sqlalchemy.exc import SQLAlchemyError
 from .database import database, initialize
 from .production import resolve_database_url
-from .models import Profile, Project, Achievement, Skill, Admin, Message, Portrait, Resume, Training
+from .models import Profile, Project, Achievement, Skill, Admin, Message, Portrait, Resume, Training, AwardImage
 from .portrait import normalize_photo
 from .security import hash_password, verify_password, valid_url, valid_email, csrf_token, csrf_valid
 
@@ -27,6 +27,7 @@ FIELDS = {
  'skills': [('name','Skill name','text',80,True),('category','Category','text',80,True),('position','Display order','number',0,False)],
 }
 FIELDS['trainings'] = FIELDS['achievements'] + [('image','Event photo URL (optional)','url',500,False)]
+FIELDS['achievements'] = FIELDS['achievements'] + [('image','Award photo URL (optional; HTTPS recommended)','url',500,False)]
 MODELS = {'projects':Project,'achievements':Achievement,'skills':Skill,'trainings':Training}
 
 def validate(form, fields):
@@ -111,7 +112,7 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
         except (ValueError, UnicodeError): raise HTTPException(400,'Invalid form.')
     def public_context(db):
         portrait=db.get(Portrait,1)
-        return dict(trainings=db.scalars(select(Training).where(Training.published.is_(True)).order_by(Training.position,Training.id)).all(),resume=db.get(Resume,1),has_photo=portrait is not None,profile=db.get(Profile,1),projects=db.scalars(select(Project).where(Project.published.is_(True)).order_by(Project.position,Project.id)).all(),achievements=db.scalars(select(Achievement).where(Achievement.published.is_(True)).order_by(Achievement.position,Achievement.id)).all(),skills=db.scalars(select(Skill).order_by(Skill.position,Skill.id)).all())
+        return dict(award_images={row.achievement_id: row.url for row in db.scalars(select(AwardImage)).all()},trainings=db.scalars(select(Training).where(Training.published.is_(True)).order_by(Training.position,Training.id)).all(),resume=db.get(Resume,1),has_photo=portrait is not None,profile=db.get(Profile,1),projects=db.scalars(select(Project).where(Project.published.is_(True)).order_by(Project.position,Project.id)).all(),achievements=db.scalars(select(Achievement).where(Achievement.published.is_(True)).order_by(Achievement.position,Achievement.id)).all(),skills=db.scalars(select(Skill).order_by(Skill.position,Skill.id)).all())
     @app.middleware('http')
     async def headers(request,call_next):
         response=await call_next(request)
@@ -306,7 +307,12 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
             if item_id and not item: raise HTTPException(404,'Item not found.')
             defaults={'accent':'green','category':'Web application' if section=='projects' else 'Development','position':0}
             action=f'/admin/{section}/{item_id}/edit' if item_id else f'/admin/{section}/new'
-            return render(request,'editor.html',section=section,fields=FIELDS[section],values=item or defaults,errors={},heading=('Edit ' if item_id else 'New ')+section.rstrip('s'),action=action)
+            editor_values=item or defaults
+            if section=='achievements' and item:
+                editor_values={field[0]:getattr(item,field[0],'') for field in FIELDS[section]}
+                photo=db.get(AwardImage,item.id)
+                editor_values['image']=photo.url if photo else ''
+            return render(request,'editor.html',section=section,fields=FIELDS[section],values=editor_values,errors={},heading=('Edit ' if item_id else 'New ')+section.rstrip('s'),action=action)
     @app.post('/admin/{section}/new')
     @app.post('/admin/{section}/{item_id}/edit')
     async def save(request:Request,section:str,item_id:int=0):
@@ -319,9 +325,15 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
             if item_id and not item: raise HTTPException(404,'Item not found.')
             values,errors=validate(form,FIELDS[section])
             if errors: return render(request,'editor.html',422,section=section,fields=FIELDS[section],values=values,errors=errors,heading=('Edit ' if item_id else 'New ')+section.rstrip('s'),action=request.url.path)
+            image=values.pop('image','') if section=='achievements' else None
             if item:
                 for k,v in values.items(): setattr(item,k,v)
-            else: db.add(model(**values))
+            else:
+                item=model(**values); db.add(item); db.flush()
+            if section=='achievements':
+                photo=db.get(AwardImage,item.id)
+                if image: db.merge(AwardImage(achievement_id=item.id,url=image))
+                elif photo: db.delete(photo)
         flash(request,'Changes saved.'); return redirect(f'/admin/{section}')
     @app.post('/admin/{section}/{item_id}/delete')
     async def delete(request:Request,section:str,item_id:int):
@@ -332,6 +344,9 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
             if section not in MODELS: raise HTTPException(404,'Section not found.')
             item=db.get(MODELS[section],item_id)
             if not item: raise HTTPException(404,'Item not found.')
+            if section=='achievements':
+                photo=db.get(AwardImage,item.id)
+                if photo: db.delete(photo)
             db.delete(item)
         flash(request,'Item deleted.'); return redirect(f'/admin/{section}')
     return app

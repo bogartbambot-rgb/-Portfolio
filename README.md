@@ -200,3 +200,21 @@ folio-python/
 | Local port already in use | Stop other servers or run `manage.py run --port 8001`. |
 
 No application can guarantee zero errors in every environment. The test suite is a starting point; verify your actual database, hosting and browser configuration before public use.
+
+### v3.4.1 — HTTPS static assets hotfix
+
+The shared HTML layout now uses same-origin root-relative CSS, JavaScript and favicon URLs rather than absolute URLs generated from the backend request scheme. This prevents insecure asset links when HTTPS is terminated by a reverse proxy. CSS and JS use a v3.4.1 cache-busting query, and the service worker uses a new versioned cache. No database or environment variable changes are required. Redeploy the updated commit and hard-refresh the browser; clear site data only if necessary (this signs you out locally).
+
+## v3.5 — Editorial experience upgrade
+
+- Work Gallery: previous/next, slide indicators, keyboard navigation, and touch swipe; project detail dialogs retain the existing repository and live-demo links. Archive filters include All, Technical, Digital, list/grid layout, and search.
+- To show a project under Digital, set its Category to `Digital` in the admin project editor. All other categories are classified as Technical. No sample digital projects or awards have been invented.
+- Achievements: optional HTTPS award photo URL in the existing admin editor; published award images form a gallery with an enlarge control. Existing award data remains unchanged. The separate `award_images` table is created on startup; production database credentials need CREATE permission. Training photos also support enlargement.
+- Contact: optional configured email/GitHub/LinkedIn cards, a native message drawer, and existing server-side form submission; form stays inline after validation errors or success, and works inline without JavaScript.
+- Résumé: Print / Save as PDF uses the browser print dialog. Existing content and formal portrait are preserved.
+- Public UI keeps its separate pages, monochrome themes, name animation, original portrait and PWA. Static asset paths remain same-origin; cache version is `folio-public-v3.5`.
+- Railway: retain the v3.4.1 `DATABASE_URL`, `SECRET_KEY`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (only needed for first admin), `DEMO_CONTENT` and `COOKIE_SECURE` configuration. No new variables are necessary. Back up the production database before upgrading. Existing admin credentials are not reset. No deployment was executed in the development environment.
+
+### v3.5.1 — Motion polish
+
+Visible hero entrance, staggered introduction, faster outlined-name movement, desktop pointer parallax, below-fold reveal, smoother manually controlled gallery and dialog entrance. Reduced-motion preferences and the name pause button remain supported. Public asset URLs and the service-worker cache are versioned together. No database, backend or Railway variable changes are needed. Existing 42 tests passed; offline Chromium checks exercised actual animation movement, pause/resume, parallax, scroll reveal and reduced motion. Live Railway/device testing remains required.
