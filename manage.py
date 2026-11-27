@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from portfolio.database import database, initialize
 from portfolio.models import Admin
 from portfolio.security import hash_password
+from portfolio.production import resolve_database_url
 
 ROOT=Path(__file__).resolve().parent
 
@@ -25,7 +26,8 @@ def main():
         keyfile=folder/'preview.key'
         if not keyfile.exists(): keyfile.write_text(secrets.token_urlsafe(48),encoding='utf-8')
         os.environ.update(DATABASE_URL='sqlite:///'+(folder/'preview.db').as_posix(),SECRET_KEY=keyfile.read_text().strip(),DEMO_CONTENT='1',COOKIE_SECURE='0')
-    url=os.getenv('DATABASE_URL','')
+    try: url=resolve_database_url()
+    except ValueError: parser.error('Invalid DB_* configuration. Check all five database variables and port.')
     if not url: parser.error('Configure DATABASE_URL in .env first, or use python manage.py preview.')
     try:
         if args.command=='run':

@@ -1,3 +1,7 @@
+# v3.3 — Railway deployment edition
+
+**For Railway, follow [RAILWAY_SETUP.md](RAILWAY_SETUP.md).** It supersedes all earlier hosted deployment commands below. Local preview remains the same. The v3.2 design, photo assets and résumé remain unchanged.
+
 # v3.2 — Formal portrait update
 
 Home, About and Résumé now use the supplied suit-and-tie photo. The homepage uses a transparent bundled image with a soft CSS fade; About and Résumé use the database JPEG on a slate background. The one-time `formal-portrait-v3.2` update intentionally replaces the prior database portrait, but later owner edits and removals persist. Résumé fields and layout are untouched. Back up before upgrade. No new dependencies.

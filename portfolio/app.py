@@ -11,6 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select, text, func
 from sqlalchemy.exc import SQLAlchemyError
 from .database import database, initialize
+from .production import resolve_database_url
 from .models import Profile, Project, Achievement, Skill, Admin, Message, Portrait, Resume, Training
 from .portrait import normalize_photo
 from .security import hash_password, verify_password, valid_url, valid_email, csrf_token, csrf_valid
@@ -64,7 +65,7 @@ class RateLimit:
 
 def create_app(database_url=None, secret=None, demo=None, secure=None):
     load_dotenv()
-    url=database_url or os.getenv('DATABASE_URL','')
+    url=database_url or resolve_database_url()
     secret=secret or os.getenv('SECRET_KEY','')
     if not url: raise RuntimeError('DATABASE_URL missing. Copy .env.example to .env and configure it, or use the preview command.')
     if len(secret)<32: raise RuntimeError('SECRET_KEY must contain at least 32 characters.')
