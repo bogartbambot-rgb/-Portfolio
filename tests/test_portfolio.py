@@ -280,3 +280,12 @@ def test_v32_portrait_upgrade_preserves_other_data(tmp_path):
     with sessions() as db:
         assert db.get(Portrait,1).image==b'new owner edit'
     engine.dispose()
+
+
+def test_marquee_preserves_all_given_names(client):
+    html = client.get('/').text
+    assert '<div class="hero-name-outline" aria-hidden="true"><span>Baguio John Gabriel</span></div>' in html
+    login(client)
+    data = dict(name='Solo', headline='Build things', bio='My bio', about='My about')
+    assert post(client, '/admin/profile', data).status_code == 303
+    assert '<div class="hero-name-outline" aria-hidden="true"><span>Solo</span></div>' in client.get('/').text

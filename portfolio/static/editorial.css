@@ -99,3 +99,44 @@
   @keyframes folio-name-mobile { from {transform:translateX(-53%)} to {transform:translateX(-47%)} }
 }
 @media print { .editorial-site *, .editorial-site *::before, .editorial-site *::after { animation:none!important;transition:none!important; } }
+
+/* v3.6 — ambient motion. The canvas and cursor never intercept interaction. */
+.editorial-site .particle-field { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+.editorial-site .pointer-halo { position:fixed; left:0; top:0; width:30px; height:30px; border:1px solid color-mix(in srgb,var(--ink) 42%,transparent); border-radius:50%; pointer-events:none; z-index:45; opacity:0; translate:-50% -50%; transform:scale(.85); transition:opacity .18s,transform .22s; }
+.editorial-site .pointer-halo.is-visible { opacity:.65; }
+.editorial-site .pointer-halo.is-target { transform:scale(1.55); opacity:.9; }
+.editorial-site .magnetic-target { translate:var(--magnetic-x,0px) var(--magnetic-y,0px); transition:translate .19s ease-out, background .2s, color .2s, transform .2s; }
+.editorial-site .folio-loader[hidden] { display:none!important; }
+.editorial-site .folio-loader { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:var(--bg); color:var(--ink); opacity:1; transition:opacity .25s ease; }
+.editorial-site .folio-loader.is-leaving { opacity:0; pointer-events:none; }
+.loader-center { width:min(310px,80vw); text-align:center; }
+.loader-monogram { width:92px; height:92px; display:grid; place-items:center; position:relative; margin:0 auto 24px; border:1px solid var(--border); border-radius:24px; }
+.loader-monogram span { font-size:38px; font-weight:800; letter-spacing:-.11em; padding-right:4px; }
+.loader-monogram i { position:absolute; inset:-5px; border-radius:28px; border:1px solid transparent; border-top-color:var(--ink); border-right-color:var(--muted); animation:folio-loader-spin 1.4s linear infinite; }
+.loader-center p { font-size:13px; font-weight:700; letter-spacing:.21em; color:var(--ink); margin:0 0 10px; }
+.loader-center small,.loader-meta { color:var(--muted); font:10px var(--mono); letter-spacing:.12em; }
+.loader-track { height:2px; margin:30px 0 12px; background:var(--border); overflow:hidden; }
+.loader-track span { display:block; width:100%; height:100%; background:var(--ink); transform-origin:left; animation:folio-load-progress 2s linear both; }
+.loader-meta { display:flex; justify-content:space-between; }
+@keyframes folio-loader-spin { to { transform:rotate(360deg); } }
+@keyframes folio-load-progress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+/* A complete pass: starts outside the right edge, exits fully on the left,
+   then resets offscreen. No alternate direction or visible jump. */
+@media (prefers-reduced-motion:no-preference) {
+  .editorial-site .hero-name-outline { animation:folio-marquee-pass 8s linear infinite; animation-delay:-2.2s; }
+  @keyframes folio-marquee-pass { from { left:100%; transform:translateX(0); } to { left:0%; transform:translateX(-100%); } }
+  .editorial-site .hero-name-outline.motion-paused { animation-play-state:paused; }
+  .editorial-site.is-intro-loading .hero-name-outline,
+  .editorial-site.is-intro-loading .hero-caption > *,
+  .editorial-site.is-intro-loading .home-portrait picture,
+  .editorial-site.is-intro-loading .hero-overline,
+  .editorial-site.is-intro-loading .hero-side-note,
+  .editorial-site.is-intro-loading .landing-strip,
+  .editorial-site.is-intro-loading .public-main > .section { animation-play-state:paused; }
+  .editorial-site.effects-paused .pointer-halo { opacity:0; }
+  .editorial-site.effects-paused .magnetic-target { translate:0 0; }
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:540px) { .editorial-site .hero-name-outline { animation-duration:6s; animation-delay:-1.8s; } }
+@media (prefers-reduced-motion:reduce) { .particle-field,.pointer-halo,.folio-loader { display:none!important; } .editorial-site .magnetic-target { translate:none; } }
+@media (hover:none),(pointer:coarse) { .editorial-site .pointer-halo { display:none; } }
+@media print { .editorial-site .particle-field,.editorial-site .pointer-halo,.editorial-site .folio-loader { display:none!important; } }

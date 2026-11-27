@@ -115,9 +115,11 @@
   if(!button||!name)return;
   button.addEventListener('click',()=>{
     const paused=name.classList.toggle('motion-paused');
+    name.closest('.editorial-site').classList.toggle('effects-paused',paused);
+    document.dispatchEvent(new Event('folio-motion-change'));
     button.setAttribute('aria-pressed',String(paused));
-    button.setAttribute('aria-label',paused?'Resume name animation':'Pause name animation');
-    button.title=paused?'Resume name animation':'Pause name animation';button.textContent=paused?'▶':'Ⅱ';
+    button.setAttribute('aria-label',paused?'Resume motion effects':'Pause motion effects');
+    button.title=paused?'Resume motion effects':'Pause motion effects';button.textContent=paused?'▶':'Ⅱ';
   });
 })();
 
@@ -192,4 +194,112 @@
   }, {passive:true});
   hero.addEventListener('pointerleave', reset);
   reduced.addEventListener?.('change', reset);
+})();
+
+// v3.6 — two-second launch, adaptive particles and magnetic controls.
+(() => {
+  const site = document.querySelector('.editorial-site');
+  if (!site) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  const paused = () => reduced.matches || site.classList.contains('effects-paused');
+  const loader = site.querySelector('.folio-loader');
+  let seen = false;
+  try { seen = sessionStorage.getItem('folio-intro-36') === '1'; } catch (_) {}
+  const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  if (loader && !reduced.matches && (!seen || reload)) {
+    try { sessionStorage.setItem('folio-intro-36', '1'); } catch (_) {}
+    loader.hidden = false;
+    site.classList.add('is-intro-loading');
+    const start = performance.now();
+    let timer = 0, frame = 0, finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true; clearTimeout(timer); cancelAnimationFrame(frame);
+      loader.hidden = true; site.classList.remove('is-intro-loading');
+      document.removeEventListener('keydown', skip);
+      document.removeEventListener('focusin', finish);
+      reduced.removeEventListener?.('change', motionChanged);
+    };
+    const skip = e => { if (e.key === 'Escape' || e.key === 'Tab') finish(); };
+    const motionChanged = () => { if (reduced.matches) finish(); };
+    const tick = now => {
+      if (finished) return;
+      const elapsed = now - start;
+      loader.querySelector('.loader-percent').textContent = `${String(Math.min(100,Math.floor(elapsed/20))).padStart(2,'0')}%`;
+      if (elapsed >= 1750) loader.classList.add('is-leaving');
+      if (elapsed >= 2000) finish(); else frame = requestAnimationFrame(tick);
+    };
+    timer = setTimeout(finish, 2000); // fallback even when rAF is throttled
+    frame = requestAnimationFrame(tick);
+    document.addEventListener('keydown', skip);
+    document.addEventListener('focusin', finish);
+    reduced.addEventListener?.('change', motionChanged);
+  }
+
+  const canvas = site.querySelector('.particle-field');
+  const ctx = canvas?.getContext('2d');
+  const halo = site.querySelector('.pointer-halo');
+  let pointer = null, w = 0, h = 0, dots = [], frame = 0, previous = 0;
+  const resize = () => {
+    if (!ctx) return;
+    w = innerWidth; h = innerHeight;
+    const ratio = Math.min(devicePixelRatio || 1, 1.75);
+    canvas.width = Math.round(w*ratio); canvas.height = Math.round(h*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const count = Math.max(18,Math.min(fine.matches?76:36,Math.round(w*h/18000)));
+    dots = Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,r:.7+Math.random()*1.1,vx:(Math.random()-.5)*23,vy:(Math.random()-.5)*19,a:.24+Math.random()*.37}));
+  };
+  const render = now => {
+    frame = 0;
+    if (!ctx || paused() || document.hidden) return;
+    if (now-previous >= 30) {
+      const dt = Math.min((now-previous)/1000,.065); previous = now;
+      ctx.clearRect(0,0,w,h);
+      const light = document.documentElement.dataset.theme === 'light';
+      for (const d of dots) {
+        d.x += d.vx*dt; d.y += d.vy*dt;
+        if (pointer && fine.matches) {
+          const dx=d.x-pointer.x,dy=d.y-pointer.y,dist=Math.hypot(dx,dy);
+          if(dist>1 && dist<105){const force=(1-dist/105)*65*dt;d.x+=dx/dist*force;d.y+=dy/dist*force;}
+        }
+        if(d.x<-4)d.x=w+4;else if(d.x>w+4)d.x=-4;
+        if(d.y<-4)d.y=h+4;else if(d.y>h+4)d.y=-4;
+        ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+        ctx.fillStyle=light?`rgba(51,58,72,${d.a*.76})`:`rgba(215,222,235,${d.a})`;ctx.fill();
+      }
+    }
+    frame=requestAnimationFrame(render);
+  };
+  const sync = () => {
+    if (frame) cancelAnimationFrame(frame); frame=0;
+    if (ctx && !paused() && !document.hidden) { previous=performance.now(); frame=requestAnimationFrame(render); }
+    if (paused()) { ctx?.clearRect(0,0,w,h); halo?.classList.remove('is-visible','is-target'); }
+  };
+  resize(); sync();
+  window.addEventListener('resize',resize,{passive:true});
+  document.addEventListener('visibilitychange',sync);
+  document.addEventListener('folio-motion-change',sync);
+  reduced.addEventListener?.('change',sync);
+  fine.addEventListener?.('change',()=>{resize();sync();});
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||!fine.matches||paused()||site.classList.contains('is-intro-loading'))return;
+    pointer={x:e.clientX,y:e.clientY};
+    if(halo){halo.style.left=`${e.clientX}px`;halo.style.top=`${e.clientY}px`;halo.classList.add('is-visible');halo.classList.toggle('is-target',!!e.target.closest?.('a,button,.skill-tile,.contact-symbol'));}
+  },{passive:true});
+  document.documentElement.addEventListener('pointerleave',()=>{pointer=null;halo?.classList.remove('is-visible','is-target');});
+  const targets=site.querySelectorAll('.icon-button,.brand-mark,.nav-contact,.hero-side-note a,.motion-toggle,.actions .button,.quick-contact a,.gallery-controls button,.skill-tile,.contact-symbol,.dialog-close');
+  for(const el of targets){
+    el.classList.add('magnetic-target');let x=0,y=0;
+    const reset=()=>{x=y=0;el.style.removeProperty('--magnetic-x');el.style.removeProperty('--magnetic-y');};
+    el.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='mouse'||!fine.matches||paused())return;
+      const r=el.getBoundingClientRect();
+      x=Math.max(-8,Math.min(8,(e.clientX-(r.left+r.width/2-x))*.23));
+      y=Math.max(-8,Math.min(8,(e.clientY-(r.top+r.height/2-y))*.23));
+      el.style.setProperty('--magnetic-x',`${x}px`);el.style.setProperty('--magnetic-y',`${y}px`);
+    },{passive:true});
+    el.addEventListener('pointerleave',reset);el.addEventListener('blur',reset);
+    document.addEventListener('folio-motion-change',reset);reduced.addEventListener?.('change',reset);
+  }
 })();

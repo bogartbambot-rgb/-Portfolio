@@ -13,3 +13,12 @@
 - JavaScript syntax: Node.js check passed.
 - Offline Chromium: verified changing computed transform, portrait entrance, name pause/resume, pointer response, below-fold project reveal and reduced-motion suppression.
 - Direct browser navigation to the local test server was blocked by the environment; rendered backend HTML with the exact CSS and JavaScript in Chromium instead. No live Railway/MySQL or physical-device testing performed.
+
+## v3.6 interactive motion
+- Regression suite: 42 passed, zero failed; Node syntax check passed.
+- Offline Chromium, using actual FastAPI HTML and exact CSS/JS: verified visible loader then dismissal, one-direction marquee movement and offscreen start/end geometry, changing particle canvas, pointer-driven magnetic movement and reset, cursor halo, pause/resume, mobile width and coarse-pointer behavior, reduced-motion suppression. No JS page errors in the desktop check.
+- Direct browser navigation is blocked in this environment. Session-based navigation/reload behavior and actual service worker installation have not been tested in live browser networking. No live Railway/MySQL or physical-device verification.
+
+## v3.6.1 complete marquee name
+- Python regression suite: 43 passed, including the full surname-first name and single-name profile case.
+- Updated static cache version; no changes to animation timing or backend. Live Railway and browser animation not retested for this release.

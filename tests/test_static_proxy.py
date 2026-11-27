@@ -22,6 +22,6 @@ def test_proxy_safe_static_assets(tmp_path):
                 assert asset.headers['x-content-type-options'] == 'nosniff'
                 assert len(asset.content) > 100
         sw = client.get('/sw.js')
-        assert 'folio-public-v3.5.1' in sw.text
+        assert 'folio-public-v3.6.1' in sw.text
         for path in paths:
             assert path in sw.text

@@ -218,3 +218,15 @@ The shared HTML layout now uses same-origin root-relative CSS, JavaScript and fa
 ### v3.5.1 — Motion polish
 
 Visible hero entrance, staggered introduction, faster outlined-name movement, desktop pointer parallax, below-fold reveal, smoother manually controlled gallery and dialog entrance. Reduced-motion preferences and the name pause button remain supported. Public asset URLs and the service-worker cache are versioned together. No database, backend or Railway variable changes are needed. Existing 42 tests passed; offline Chromium checks exercised actual animation movement, pause/resume, parallax, scroll reveal and reduced motion. Live Railway/device testing remains required.
+
+## v3.6 — Interactive motion
+
+- Public pages include a lightweight canvas particle background, with mouse repulsion on fine-pointer devices. The particle count and pixel ratio are capped; rendering stops in a hidden tab.
+- The homepage outlined name moves right to left in one direction, completely exits the hero, and resets offscreen (8-second desktop / 6-second mobile cycle). The existing pause control also stops ambient particles and magnetic hover.
+- Magnetic controls and a subtle cursor halo are desktop-only. Native cursor, keyboard focus and touch actions remain available.
+- A branded two-second JG intro appears on first public entry per browser tab and on explicit reload; normal navigation does not add a two-second delay. Escape or Tab can dismiss it early. The intro is skipped under reduced-motion preferences and absent from the admin UI and printed résumé.
+- Static assets and the PWA cache are versioned 3.6.0. No database, server or Railway environment changes are required.
+
+## v3.6.1 — Complete animated name
+- The homepage marquee now displays the surname followed by every given name from the profile, e.g. BAGUIO JOHN GABRIEL. The existing one-way animation and all other effects are unchanged.
+- Static asset and service-worker cache version: 3.6.1. No database or Railway settings changes.
