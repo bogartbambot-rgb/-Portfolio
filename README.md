@@ -275,3 +275,10 @@ Restores the v3.7.5 monochrome wave background, original moving particle field, 
 ## v3.8.2 — Circular theme reveal
 
 The light/dark toggle now reveals the new theme in an expanding circle originating at the button, in either direction. Native View Transitions provide the full-page reveal on compatible browsers; a temporary circular color overlay is used as a graceful fallback on older browsers with Web Animations and clip-path support. Reduced-motion preferences bypass animation. The theme choice is saved as before, and the browser theme-color follows it. The classic background, portrait, SVG mobile name, particle contrast, section fades, contact modal and backend remain unchanged.
+
+## v3.8.3 — Full-width home and About-first navigation
+
+- Public navigation and home hero now span the viewport edge to edge on desktop, tablet and phone. Small internal padding keeps controls and text readable.
+- The marquee travels across the full hero, with mobile SVG contours still behind the portrait. Its edges are clipped only at the actual viewport boundary as part of the animation.
+- About follows Home immediately, with the original introduction/bio and quick links retained inside About. The navigation and hero down-arrow follow this order: Home, About, Work, What I can do, Awards, Trainings, Résumé, Contact.
+- Other reading sections retain their original comfortable content width. Existing theme transitions, classic background, motion effects and backend remain unchanged.

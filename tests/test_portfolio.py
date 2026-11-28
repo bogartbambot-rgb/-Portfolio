@@ -293,8 +293,13 @@ def test_marquee_preserves_all_given_names(client):
 
 def test_one_page_section_order_and_anchor_links(client):
     html = client.get('/').text
-    sections = ['home','work','skills','about','achievements','trainings','resume','contact']
+    sections = ['home','about','work','skills','achievements','trainings','resume','contact']
     positions = [html.index(f'id="{section}"') for section in sections]
+    nav = html.split('id="site-nav"', 1)[1].split('</nav>', 1)[0]
+    nav_positions = [nav.index(f'data-section="{section}"') for section in sections[:-1]]
+    assert nav_positions == sorted(nav_positions)
+    assert '</section>\n<section id="about"' in html
+    assert 'href="#about" aria-label="Explore about me"' in html
     assert positions == sorted(positions)
     for section in sections:
         assert html.count(f'id="{section}"') == 1

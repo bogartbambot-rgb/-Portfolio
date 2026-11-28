@@ -72,3 +72,9 @@
 - Node syntax checks passed for app.js and sw.js.
 - Isolated Chromium using server-rendered HTML and injected actual CSS/JS: native circular clip-path observed while changing themes at 1440x900 and 390x844. Both directions, updated labels and storage writes (mock storage in isolated document), fallback with native API disabled, reduced-motion bypass, and cleanup passed without JavaScript page errors.
 - Direct HTTP browser navigation blocked by environment; actual service-worker installation, persistence across real page reloads, physical phone/Messenger WebView, and live Railway deployment not verified.
+
+## v3.8.3 verification
+
+- `python -m pytest -q`: 53 passed in 8.47s. The order/anchor regression test now checks the requested About-first sequence, navigation order and the hero down-arrow.
+- Isolated Chromium rendering of TestClient HTML, actual CSS/JS and embedded local images: 1920x1080, 1440x900, 768x1024, 390x844, 320x700. All five passed viewport-width hero and navigation bounds, no horizontal document overflow, controls within viewport, immediate About section and active navigation after scrolling. Both mobile widths retained the vector marquee behind the portrait. Theme switching checked at 1440 and 390 pixels; no JavaScript page errors observed.
+- Physical phones, Messenger WebView and the live Railway deployment were not tested. Test data is a demo profile; user data is not included or modified.
