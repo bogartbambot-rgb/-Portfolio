@@ -242,3 +242,10 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 ## v3.6.4 — Clean buttons and cards
 - Removed decorative diagonal up-right arrows from public and admin templates, project artwork and offline fallback. Functional navigation arrows remain.
 - Updated static asset and service-worker cache version to 3.6.4. No backend or Railway configuration changes.
+
+
+## v3.7.0 — One-page portfolio
+- The homepage renders Home, Work, What I can do, About, Awards, Trainings, Résumé and Contact in navigation order, using the existing database-backed templates.
+- Header links use native section anchors; CSS smooth scrolling honors reduced-motion preferences. The sticky navigation highlights the section in view. No page reload is required when navigating between homepage sections.
+- Existing standalone routes are retained for old bookmarks and direct access. Contact submissions from the homepage return to its contact section; standalone contact forms retain their original behavior. Print styling isolates the résumé.
+- Existing admin, data models and Railway environment configuration are unchanged. Static asset and service-worker versions are updated to 3.7.0.

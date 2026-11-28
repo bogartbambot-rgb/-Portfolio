@@ -169,19 +169,21 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
     def home(request:Request):
         page={'/':'home','/projects':'work','/about':'about','/skills':'skills','/trainings':'trainings','/achievements':'achievements','/resume':'resume','/contact':'contact'}[request.url.path]
         with sessions() as db:
-            return render(request,'home.html',page=page,**public_context(db),notice=request.session.pop('flash',None) if page=='contact' else None,errors={},form={})
+            return render(request,'home.html',page=page,**public_context(db),notice=request.session.pop('flash',None) if page in ('home','contact') else None,errors={},form={})
     @app.post('/contact')
     async def contact(request:Request):
         form=await get_form(request); require_csrf(request,form)
         ip=request.client.host if request.client else 'unknown'
         if not limiter.allow(('contact',ip),5,600): raise HTTPException(429,'Too many messages. Try again later.')
         values,errors=validate(form,[('name','Name','text',100,True),('email','Email','email',254,True),('body','Message','textarea',3000,True)])
-        if form.get('website'): return redirect('/contact')
+        return_home = form.get('return_to') == 'home'
+        destination = '/#contact' if return_home else '/contact'
+        if form.get('website'): return redirect(destination)
         if len(values['body'])<10: errors['body']='Enter at least 10 characters.'
         with sessions.begin() as db:
-            if errors: return render(request,'home.html',422,page='contact',**public_context(db),notice=None,errors=errors,form=values)
+            if errors: return render(request,'home.html',422,page='home' if return_home else 'contact',**public_context(db),notice=None,errors=errors,form=values)
             db.add(Message(**values))
-        flash(request,'Message sent. Thank you for reaching out!'); return redirect('/contact')
+        flash(request,'Message sent. Thank you for reaching out!'); return redirect(destination)
     @app.get('/admin/login')
     def login_page(request:Request):
         with sessions() as db:

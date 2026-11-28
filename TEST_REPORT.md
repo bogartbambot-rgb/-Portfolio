@@ -37,3 +37,9 @@
 - Python regression suite: 46 passed (8.48 seconds), including new public/admin template and route checks for decorative diagonal arrow removal and retention of functional gallery navigation.
 - JavaScript and service-worker syntax: passed. Backend, database configuration and motion JavaScript unchanged.
 - Live Railway deployment and visual browser checks were not performed for this release.
+
+
+## v3.7.0 One-page portfolio
+- Python automated regression suite: 48 passed, including section order, unique IDs, anchor links, legacy routes, one-page contact validation and successful redirect, and existing security checks.
+- Node syntax checks for app.js and sw.js passed.
+- Browser verification attempted, but Chromium navigation was blocked by the execution environment (ERR_BLOCKED_BY_ADMINISTRATOR). Smooth scrolling, sticky header positioning, active navigation, actual printing, mobile appearance and live Railway/MySQL deployment remain to be manually verified.

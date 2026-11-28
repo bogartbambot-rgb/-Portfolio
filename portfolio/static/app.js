@@ -5,8 +5,14 @@
   const apply = () => {
     root.dataset.theme = theme;
     document.querySelectorAll('.theme-toggle').forEach(b => {
-      b.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`);
-      b.textContent = theme === 'dark' ? '☼' : '◐';
+      const nextTheme = theme === 'dark' ? 'light' : 'dark';
+      b.setAttribute('aria-label', `Switch to ${nextTheme} mode`);
+      b.setAttribute('title', `Switch to ${nextTheme} mode`);
+      const icon = b.querySelector('.theme-toggle-icon');
+      const label = b.querySelector('.theme-toggle-label');
+      if (icon) icon.textContent = theme === 'dark' ? '☼' : '◐';
+      if (label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+      if (!icon && !label) b.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
     });
   };
   apply();
@@ -300,4 +306,57 @@
     el.addEventListener('pointerleave',reset);el.addEventListener('blur',reset);
     document.addEventListener('folio-motion-change',reset);reduced.addEventListener?.('change',reset);
   }
+})();
+
+// v3.7.1 — give each major section a professional fade/slide reveal during scrolling.
+(() => {
+  const site = document.querySelector('.one-page');
+  if (!site) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const targets = site.querySelectorAll('.editorial-hero, .landing-strip, .public-main > .section');
+  if (!targets.length) return;
+  if (reduced.matches || !('IntersectionObserver' in window)) {
+    targets.forEach(el => el.classList.add('section-visible'));
+    return;
+  }
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      entry.target.classList.toggle('section-visible', entry.isIntersecting && entry.intersectionRatio > 0.18);
+    });
+  }, { threshold: [0.12, 0.2, 0.35, 0.5], rootMargin: '-6% 0px -10% 0px' });
+  targets.forEach(el => observer.observe(el));
+})();
+
+// v3.7.1 — keep the navigation highlight synchronized with the visible section.
+// Ordinary fragment links remain usable with JavaScript disabled.
+(() => {
+  const site = document.querySelector('.one-page');
+  if (!site) return;
+  const header = site.querySelector('.editorial-header');
+  const links = Array.from(header.querySelectorAll('a[data-section]'));
+  const sections = links.map(link => document.getElementById(link.dataset.section)).filter(Boolean);
+  if (!sections.length) return;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const line = header.getBoundingClientRect().bottom + 56;
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= line) current = section;
+    }
+    if (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 3) current = sections[sections.length - 1];
+    for (const link of links) {
+      const active = link.dataset.section === current.id;
+      link.classList.toggle('current', active);
+      if (active) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+  window.addEventListener('scroll', schedule, {passive:true});
+  window.addEventListener('resize', schedule, {passive:true});
+  window.addEventListener('hashchange', schedule);
+  window.addEventListener('load', schedule, {once:true});
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(site.querySelector('main'));
+  schedule();
 })();

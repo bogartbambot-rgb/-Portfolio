@@ -127,11 +127,11 @@ def test_large_form(client):
     assert client.post('/contact',data={'body':'a'*65000}).status_code==413
 
 
-def test_dedicated_pages(client):
+def test_dedicated_pages_and_one_page_home(client):
     assert 'John Gabriel Baguio' in client.get('/').text
     for path,section in [('/projects','work'),('/about','about'),('/achievements','achievements'),('/contact','contact')]:
         r=client.get(path); assert r.status_code==200 and f'id="{section}"' in r.text
-        assert f'id="{section}"' not in client.get('/').text
+        assert f'id="{section}"' in client.get('/').text
     assert 'Résumé content has not been added yet.' in client.get('/resume').text
     assert client.get('/manifest.webmanifest').json()['display']=='standalone'
     assert client.get('/sw.js').status_code==200
@@ -289,3 +289,32 @@ def test_marquee_preserves_all_given_names(client):
     data = dict(name='Solo', headline='Build things', bio='My bio', about='My about')
     assert post(client, '/admin/profile', data).status_code == 303
     assert '<div class="hero-name-outline" aria-hidden="true"><span>Solo</span></div>' in client.get('/').text
+
+
+def test_one_page_section_order_and_anchor_links(client):
+    html = client.get('/').text
+    sections = ['home','work','skills','about','achievements','trainings','resume','contact']
+    positions = [html.index(f'id="{section}"') for section in sections]
+    assert positions == sorted(positions)
+    for section in sections:
+        assert html.count(f'id="{section}"') == 1
+        assert f'href="#{section}" data-section="{section}"' in html
+    assert 'href="#work">Explore work' in html
+    assert 'href="#resume">Résumé' in html
+    assert 'href="/#about" data-section="about"' in client.get('/projects').text
+    assert 'id="home"' not in client.get('/resume').text
+    ids = re.findall(r'\sid="([^" ]+)"', html)
+    assert len(ids) == len(set(ids))
+
+
+def test_one_page_contact_stays_on_contact_section(client):
+    data = dict(name='Visitor', email='visitor@example.com', body='A valid message for the portfolio.', return_to='home')
+    response = post(client, '/contact', data, '/')
+    assert response.status_code == 303 and response.headers['location'] == '/#contact'
+    html = client.get('/').text
+    assert 'Message sent. Thank you for reaching out!' in html
+    assert 'Message sent. Thank you for reaching out!' not in client.get('/').text
+    assert post(client, '/contact', {**data, 'body':'hi'}, '/').status_code == 422
+    invalid = post(client, '/contact', {**data, 'body':'hi'}, '/')
+    assert 'id="home"' in invalid.text and 'Enter at least 10 characters.' in invalid.text
+    assert client.post('/contact',data=data).status_code == 403
