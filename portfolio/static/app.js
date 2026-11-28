@@ -251,16 +251,16 @@
   const resize = () => {
     if (!ctx) return;
     w = innerWidth; h = innerHeight;
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
+    const ratio = Math.min(devicePixelRatio || 1, fine.matches ? 1.75 : 1.25);
     canvas.width = Math.round(w*ratio); canvas.height = Math.round(h*ratio);
     ctx.setTransform(ratio,0,0,ratio,0,0);
-    const count = Math.max(18,Math.min(fine.matches?76:36,Math.round(w*h/18000)));
+    const count = Math.max(fine.matches ? 22 : 12, Math.min(fine.matches ? 72 : 26, Math.round(w*h/(fine.matches ? 17500 : 23000))));
     dots = Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,r:.7+Math.random()*1.1,vx:(Math.random()-.5)*23,vy:(Math.random()-.5)*19,a:.24+Math.random()*.37}));
   };
   const render = now => {
     frame = 0;
     if (!ctx || paused() || document.hidden) return;
-    if (now-previous >= 30) {
+    if (now-previous >= (fine.matches ? 32 : 42)) {
       const dt = Math.min((now-previous)/1000,.065); previous = now;
       ctx.clearRect(0,0,w,h);
       const light = document.documentElement.dataset.theme === 'light';
@@ -268,7 +268,7 @@
         d.x += d.vx*dt; d.y += d.vy*dt;
         if (pointer && fine.matches) {
           const dx=d.x-pointer.x,dy=d.y-pointer.y,dist=Math.hypot(dx,dy);
-          if(dist>1 && dist<105){const force=(1-dist/105)*65*dt;d.x+=dx/dist*force;d.y+=dy/dist*force;}
+          if(dist>1 && dist<125){const force=(1-dist/125)*100*dt;d.x+=dx/dist*force;d.y+=dy/dist*force;}
         }
         if(d.x<-4)d.x=w+4;else if(d.x>w+4)d.x=-4;
         if(d.y<-4)d.y=h+4;else if(d.y>h+4)d.y=-4;
@@ -280,8 +280,9 @@
   };
   const sync = () => {
     if (frame) cancelAnimationFrame(frame); frame=0;
+    site.classList.toggle('background-suspended', document.hidden);
     if (ctx && !paused() && !document.hidden) { previous=performance.now(); frame=requestAnimationFrame(render); }
-    if (paused()) ctx?.clearRect(0,0,w,h);
+    if (paused()) { pointer=null; ctx?.clearRect(0,0,w,h); }
   };
   resize(); sync();
   window.addEventListener('resize',resize,{passive:true});

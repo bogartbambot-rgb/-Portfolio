@@ -61,3 +61,9 @@
 - Node syntax checks for app.js and sw.js passed.
 - Isolated Chromium checks using rendered HTML and actual CSS/JS at 1440x900 and 390x844: visible section opacity 1 and no blur, offscreen section opacity below 0.5 and soft blur, tall section remains fully visible while reading, centered message dialog and Escape dismissal pass.
 - Live Railway deployment and physical mobile device not tested. The versioned static assets and cache are synchronized.
+
+## v3.8.0 verification
+- `python -m pytest -q`: 52 passed (7.61s).
+- `node --check portfolio/static/app.js` and `node --check portfolio/static/sw.js`: passed.
+- Chromium isolated rendering of the server-rendered HTML with inlined actual CSS, JS and portrait: desktop 1440x900, mobile 390x844 and 320x700. Verified theme stroke colors, transparent fill, positive tracking, one unwrapped name, no horizontal document overflow, mobile name width within hero and above portrait, aurora transform changing over time, particle canvas changing over time, and pause/resume control. No uncaught JavaScript errors during these checks.
+- The environment blocks direct browser navigation; live Railway deployment and real-device testing were not performed. Performance limits are implemented, not benchmarked on physical phones.

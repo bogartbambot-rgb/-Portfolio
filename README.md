@@ -267,3 +267,10 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 ## v3.7.5 — classic section fade
 
 Restores the v3.7.3 whole-section fade-in/fade-out, soft blur and 22px rise. Uses a viewport-relative active band so long sections stay clear while being read. Centered contact modal, previous UI changes and backend remain intact. Pause/reduced-motion settings and print output remain supported.
+
+## v3.8.0 — Live Aurora Edition
+- Replaced the old wave artwork with two animated monochrome gradient layers and a portrait spotlight. Dark and light modes automatically use different gradient palettes.
+- Mouse-reactive canvas particles remain active across public pages, with a 72-particle desktop cap and 26-particle coarse-pointer/mobile cap, reduced mobile pixel density and update rate.
+- The animated name remains one unwrapped text run, with positive letter spacing, transparent fill, and white/black theme-aware strokes. On narrow screens it moves in its own lane above the portrait; the default full name fits across the lane at its midpoint.
+- Existing right-to-left marquee, motion pause, reduced-motion support, centered contact dialog and v3.7.5 section-level fade effects are retained. Background motion is paused when the tab is hidden.
+- Static asset URLs and the service-worker cache use v3.8.0. No database migration or Railway environment change is required.
