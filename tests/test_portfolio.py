@@ -318,3 +318,12 @@ def test_one_page_contact_stays_on_contact_section(client):
     invalid = post(client, '/contact', {**data, 'body':'hi'}, '/')
     assert 'id="home"' in invalid.text and 'Enter at least 10 characters.' in invalid.text
     assert client.post('/contact',data=data).status_code == 403
+
+
+def test_hero_message_button_and_motion_control(client):
+    html = client.get('/').text
+    assert 'class="button primary hero-message-btn" href="#contact"' in html
+    assert 'class="hero-message-icon"' in html
+    assert html.index('class="button primary hero-message-btn"') < html.index('01 — INTRODUCTION')
+    assert 'Say hello</span>' not in html
+    assert 'aria-label="Pause motion effects"' in html

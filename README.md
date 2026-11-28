@@ -249,3 +249,11 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 - Header links use native section anchors; CSS smooth scrolling honors reduced-motion preferences. The sticky navigation highlights the section in view. No page reload is required when navigating between homepage sections.
 - Existing standalone routes are retained for old bookmarks and direct access. Contact submissions from the homepage return to its contact section; standalone contact forms retain their original behavior. Print styling isolates the résumé.
 - Existing admin, data models and Railway environment configuration are unchanged. Static asset and service-worker versions are updated to 3.7.0.
+
+
+## v3.7.3 — regression and cache correction
+- Restored the full marquee name in a single, unwrapped span.
+- Unified the HTML asset versions and service-worker cache at v3.7.3.
+- Contact CTA uses the primary theme-aware pill button, with an envelope SVG. Restored the motion pause control.
+- White/black outline only; transparent interior and no shadow. Mobile contact CTA is in normal flow.
+- Database, credentials and production deployment settings are unchanged.

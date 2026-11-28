@@ -43,3 +43,8 @@
 - Python automated regression suite: 48 passed, including section order, unique IDs, anchor links, legacy routes, one-page contact validation and successful redirect, and existing security checks.
 - Node syntax checks for app.js and sw.js passed.
 - Browser verification attempted, but Chromium navigation was blocked by the execution environment (ERR_BLOCKED_BY_ADMINISTRATOR). Smooth scrolling, sticky header positioning, active navigation, actual printing, mobile appearance and live Railway/MySQL deployment remain to be manually verified.
+
+## v3.7.3 verification
+- `python -m pytest -q`: 49 passed (including both previously failing regression tests and a new hero CTA regression test).
+- `node --check portfolio/static/app.js` and `node --check portfolio/static/sw.js`: passed.
+- Chromium browser navigation was blocked by the environment (`ERR_BLOCKED_BY_ADMINISTRATOR`); visual layout, physical mobile behavior, live Railway and service-worker installation remain unverified.
