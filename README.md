@@ -289,3 +289,7 @@ The light/dark toggle now reveals the new theme in an expanding circle originati
 - The dark-mode jacket is a registered recolor of the original transparent hero portrait. The face, tie and alpha channel are preserved; the full-page circular view transition reveals the new jacket at its boundary.
 - Both images are loaded eagerly; a missing dark variant falls back to the original. Older browsers use a circular color overlay with an aligned portrait and then reveal the remaining UI.
 - Database, admin, classic background, scroll fade, and About-first navigation are retained.
+
+## v3.8.6 — Synchronized eyes and suit
+
+The dark-mode hero portrait now has closed eyes; light mode retains the original open eyes. Only the eyelid regions of the previous registered dark portrait were edited, preserving the original jacket, tie, pose and alpha mask. The existing circular reveal and fallback reveal the combined portrait state, with both images loaded eagerly. No changes to other sections or database.

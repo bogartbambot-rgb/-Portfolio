@@ -334,7 +334,7 @@ def test_hero_message_button_and_motion_control(client):
     assert 'aria-label="Pause motion effects"' in html
 
 
-def test_theme_portrait_variants_are_registered_and_preserve_face(client):
+def test_theme_portrait_variants_are_registered_and_preserve_face_except_eyelids(client):
     from PIL import Image, ImageChops, ImageStat
     from io import BytesIO
     light = client.get('/hero-photo')
@@ -344,7 +344,12 @@ def test_theme_portrait_variants_are_registered_and_preserve_face(client):
     a, b = [Image.open(BytesIO(r.content)).convert('RGBA') for r in (light, dark)]
     assert a.size == b.size == (500, 500)
     assert a.getchannel('A').tobytes() == b.getchannel('A').tobytes()
-    assert a.crop((0,0,500,310)).tobytes() == b.crop((0,0,500,310)).tobytes()
+    # Only two small eyelid patches may change in the face; all other pixels stay aligned.
+    face_a, face_b = a.crop((0,0,500,310)), b.crop((0,0,500,310))
+    for box in ((166,147,228,185), (253,147,315,185)):
+        assert ImageChops.difference(a.crop(box).convert('RGB'), b.crop(box).convert('RGB')).getbbox()
+        face_b.paste(face_a.crop(box), box[:2])
+    assert face_a.tobytes() == face_b.tobytes()
     # Both the actual tie and shirt are unchanged. The jacket is much brighter.
     assert a.crop((231,401,260,495)).tobytes() == b.crop((231,401,260,495)).tobytes()
     assert ImageStat.Stat(b.crop((60,420,140,470)).convert('L')).mean[0] > 175

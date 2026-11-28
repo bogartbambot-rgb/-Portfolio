@@ -85,3 +85,9 @@
 - New test verifies both PNG endpoints, identical face/tie/alpha and brighter jacket.
 - Isolated Chromium rendering of actual response HTML, CSS, JS and embedded PNGs: 1440, 1024, 768, 390 and 320 CSS-pixel widths; both theme states; no horizontal overflow or foreground name/marquee vertical overlap.
 - Native circular reveal captured mid-animation, showing the jacket changing at the boundary. Legacy overlay checked on 390px. Direct browser navigation was blocked by the environment, so these are isolated rendering checks, not a live-server or physical-phone test.
+
+## v3.8.6 verification
+- `python -m pytest -q`: 54 passed in 7.98 seconds. Updated the portrait invariant test to require identical facial pixels outside both eyelid regions, identical alpha and tie, and a bright dark-mode jacket.
+- Node syntax checks passed for app.js and sw.js. Versioned assets and service worker cache synchronized.
+- Isolated Chromium with actual rendered HTML, CSS, JS and embedded images: 1440x900 and 390x844, both theme directions; legacy fallback tested at 390x844. Both portrait layers decoded, correct visibility, no horizontal overflow or JavaScript page errors. Screenshots visually checked in dark mode.
+- Physical devices, Messenger WebView, live Railway deployment and real service worker installation not tested.

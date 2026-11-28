@@ -161,7 +161,7 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
 
     @app.get('/hero-photo-dark')
     def hero_photo_dark():
-        # Same pose and alpha mask; only the jacket color differs.
+        # Same pose and alpha mask; dark mode has a white jacket and closed eyes.
         return FileResponse(ROOT/'assets'/'owner-home-dark.png',media_type='image/png')
     @app.get('/')
     @app.get('/projects')

@@ -325,3 +325,7 @@
 }
 /* Capture fully settled theme colors; the circular mask is the only color transition. */
 .theme-revealing .editorial-site :is(.button,.nav-contact,.icon-button,.brand-mark,.motion-toggle,.hero-side-meta a,.quick-contact a) { transition:none!important; }
+
+/* v3.8.6 — theme portrait state swap.
+   Light mode keeps the open-eyes portrait, while dark mode reveals the alternate
+   closed-eyes portrait within the same circular theme transition. */
