@@ -85,16 +85,16 @@ def test_centered_contact_modal_retains_form_and_accessibility(client):
         assert 'aria-label="Close message form"' in html
         assert 'method="post" action="/contact" class="contact-form"' in html
         assert 'name="csrf"' in html
-    css = client.get('/static/editorial.css?v=3.8.0').text
-    js = client.get('/static/app.js?v=3.8.0').text
+    css = client.get('/static/editorial.css?v=3.8.1').text
+    js = client.get('/static/app.js?v=3.8.1').text
     assert '.contact-drawer{position:fixed;inset:0;margin:auto;' in css
     assert 'root.append(contactDialog)' in js
     assert 'contactDialog.showModal()' in js
 
 
 def test_whole_section_fade_restored_with_accessibility(client):
-    css = client.get('/static/editorial.css?v=3.8.0').text
-    js = client.get('/static/app.js?v=3.8.0').text
+    css = client.get('/static/editorial.css?v=3.8.1').text
+    js = client.get('/static/app.js?v=3.8.1').text
     assert "site.querySelectorAll('.editorial-hero, .landing-strip, .public-main > .section')" in js
     assert "entry.target.classList.toggle('section-visible', entry.isIntersecting)" in js
     assert 'entry.intersectionRatio > 0.18' not in js
@@ -106,16 +106,16 @@ def test_whole_section_fade_restored_with_accessibility(client):
     assert 'root.append(projectDialog)' in js
 
 
-def test_live_aurora_and_readable_marquee(client):
-    html = client.get('/').text
-    css = client.get('/static/editorial.css?v=3.8.0').text
-    js = client.get('/static/app.js?v=3.8.0').text
-    assert '<canvas class="particle-field" aria-hidden="true"></canvas>' in html
-    assert 'folio-aurora-drift-a' in css and 'folio-aurora-drift-b' in css
-    assert 'M-80 75Q260' not in css
-    assert '--portrait-glow' in css and "data-theme='light'" in css
-    assert 'letter-spacing:.045em' in css and 'white-space:nowrap' in css
-    assert 'folio-marquee-pass 8s linear infinite' in css
-    assert 'fine.matches ? 72 : 26' in js and 'fine.matches ? 1.75 : 1.25' in js
-    assert 'background-suspended' in css and 'background-suspended' in js
-    assert 'effects-paused' in css and 'prefers-reduced-motion:reduce' in css
+def test_classic_background_and_mobile_vector_outline(client):
+    css = client.get('/static/editorial.css?v=3.8.1').text
+    js = client.get('/static/app.js?v=3.8.1').text
+    assert 'background-repeat:repeat-y' in css
+    assert 'folio-marquee-pass' in css
+    assert 'mobile-vector-ready > span { display:none; }' in css
+    assert 'vector-effect:non-scaling-stroke' in css
+    assert 'color:#fff; fill:none; stroke:currentColor' in css
+    assert 'mobile-vector-ready > .mobile-name-vector {color:#000;}' in css
+    assert "document.createElementNS(ns,'path')" in js
+    assert 'd.r * (light ? 1.18 : 1)' in js
+    assert 'rgba(30,35,44,${Math.min(.83,d.a*1.35+.09)})' in js
+    assert '<div class="hero-name-outline" aria-hidden="true"><span>Baguio John Gabriel</span></div>' in client.get('/').text

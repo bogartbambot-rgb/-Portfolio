@@ -268,9 +268,6 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 
 Restores the v3.7.3 whole-section fade-in/fade-out, soft blur and 22px rise. Uses a viewport-relative active band so long sections stay clear while being read. Centered contact modal, previous UI changes and backend remain intact. Pause/reduced-motion settings and print output remain supported.
 
-## v3.8.0 — Live Aurora Edition
-- Replaced the old wave artwork with two animated monochrome gradient layers and a portrait spotlight. Dark and light modes automatically use different gradient palettes.
-- Mouse-reactive canvas particles remain active across public pages, with a 72-particle desktop cap and 26-particle coarse-pointer/mobile cap, reduced mobile pixel density and update rate.
-- The animated name remains one unwrapped text run, with positive letter spacing, transparent fill, and white/black theme-aware strokes. On narrow screens it moves in its own lane above the portrait; the default full name fits across the lane at its midpoint.
-- Existing right-to-left marquee, motion pause, reduced-motion support, centered contact dialog and v3.7.5 section-level fade effects are retained. Background motion is paused when the tab is hidden.
-- Static asset URLs and the service-worker cache use v3.8.0. No database migration or Railway environment change is required.
+## v3.8.1 — Classic background restoration and mobile name fix
+
+Restores the v3.7.5 monochrome wave background, original moving particle field, portrait spotlight, and whole-section fade. On small screens, the original behind-portrait marquee is preserved; its letters use individual SVG vector contours rather than native text stroke. The desktop marquee remains unchanged. Light-mode particles have slightly larger radii and higher-contrast dark-gray color; the original particle count and movement are preserved. All themes, motion controls, contact modal, and database settings remain unchanged. The vector contours support the current Latin uppercase name and other basic Latin letters, digits, spaces, hyphens and apostrophes; unsupported characters fall back to the original text with safer mobile spacing. Vector artwork derived from Arimo Bold (Copyright 2010 Google Inc., SIL Open Font License 1.1); no font software bundled.

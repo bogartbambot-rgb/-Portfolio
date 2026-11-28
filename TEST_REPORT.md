@@ -62,8 +62,7 @@
 - Isolated Chromium checks using rendered HTML and actual CSS/JS at 1440x900 and 390x844: visible section opacity 1 and no blur, offscreen section opacity below 0.5 and soft blur, tall section remains fully visible while reading, centered message dialog and Escape dismissal pass.
 - Live Railway deployment and physical mobile device not tested. The versioned static assets and cache are synchronized.
 
-## v3.8.0 verification
-- `python -m pytest -q`: 52 passed (7.61s).
-- `node --check portfolio/static/app.js` and `node --check portfolio/static/sw.js`: passed.
-- Chromium isolated rendering of the server-rendered HTML with inlined actual CSS, JS and portrait: desktop 1440x900, mobile 390x844 and 320x700. Verified theme stroke colors, transparent fill, positive tracking, one unwrapped name, no horizontal document overflow, mobile name width within hero and above portrait, aurora transform changing over time, particle canvas changing over time, and pause/resume control. No uncaught JavaScript errors during these checks.
-- The environment blocks direct browser navigation; live Railway deployment and real-device testing were not performed. Performance limits are implemented, not benchmarked on physical phones.
+## v3.8.1 verification
+- Python regression suite: 52 passed in 7.95 seconds. Node syntax checks passed for app.js and sw.js.
+- Isolated Chromium with server-rendered HTML and the actual CSS and JavaScript, at 390×844, 320×700 (mobile emulation) and 1440×900: the mobile vector contains 17 separate glyph paths, uses transparent fill and switches between white and black strokes via the actual theme control. The mobile marquee is positioned within the portrait's vertical bounds, behind the image, and the desktop continues to use its existing text rendering. No horizontal document overflow or JavaScript page errors in these checks. Classic wave backdrop restored. Screenshots visually checked at 390px in both themes.
+- Light-mode particle contrast and radius increased; original dark-mode particle styling and count retained. Physical Android/Messenger WebView and live Railway deployment not tested. Browser checks used injected rendered content rather than live HTTP navigation, so actual service worker installation was not verified.
