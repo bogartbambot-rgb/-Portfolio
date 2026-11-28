@@ -229,3 +229,25 @@
   .mobile-name-vector path { vector-effect:non-scaling-stroke; stroke-width:1.5px; }
   :root[data-theme='light'] .hero-name-outline.mobile-vector-ready > .mobile-name-vector {color:#000;}
 }
+
+
+/* v3.8.2 — circular light/dark reveal, centered on the theme toggle. */
+.theme-revealing::view-transition-group(root) { animation-duration: 620ms; animation-timing-function: linear; }
+.theme-revealing::view-transition-image-pair(root) { isolation: isolate; }
+.theme-revealing::view-transition-old(root),
+.theme-revealing::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-revealing::view-transition-old(root) { z-index: 1; }
+.theme-revealing::view-transition-new(root) { z-index: 2; animation: folio-theme-circle 620ms cubic-bezier(.22,.61,.36,1) both; }
+@keyframes folio-theme-circle {
+  from { clip-path: var(--theme-reveal-start); }
+  to { clip-path: var(--theme-reveal-end); }
+}
+.theme-reveal-fallback { position: fixed; inset: 0; z-index: 10000; pointer-events: none; clip-path: circle(0px); }
+.theme-reveal-fallback.to-dark { background: #111214; }
+.theme-reveal-fallback.to-light { background: #dedfe1; }
+@media (prefers-reduced-motion: reduce) {
+  .theme-revealing::view-transition-group(root),
+  .theme-revealing::view-transition-new(root),
+  .theme-revealing::view-transition-old(root) { animation-duration: 0s; }
+  .theme-reveal-fallback { display: none; }
+}

@@ -4,6 +4,7 @@
   try { theme = localStorage.getItem('folio-theme') === 'light' ? 'light' : 'dark'; } catch (_) {}
   const apply = () => {
     root.dataset.theme = theme;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#111214' : '#dedfe1');
     document.querySelectorAll('.theme-toggle').forEach(b => {
       const nextTheme = theme === 'dark' ? 'light' : 'dark';
       b.setAttribute('aria-label', `Switch to ${nextTheme} mode`);
@@ -16,11 +17,62 @@
     });
   };
   apply();
-  document.querySelectorAll('.theme-toggle').forEach(b => b.addEventListener('click', () => {
-    theme = theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('folio-theme', theme); } catch (_) {}
-    apply();
-  }));
+  // Circular theme reveal: the new page is revealed from the toggle itself.
+  // The fallback uses a small temporary color layer, never a duplicate page.
+  let themeBusy = false;
+  const reducedThemeMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const switchTheme = async (button) => {
+    if (themeBusy) return;
+    const next = theme === 'dark' ? 'light' : 'dark';
+    const commit = () => {
+      theme = next;
+      try { localStorage.setItem('folio-theme', theme); } catch (_) {}
+      apply();
+    };
+    if (reducedThemeMotion.matches || document.hidden || document.querySelector('dialog[open]')) {
+      commit(); return;
+    }
+    const rect = button.getBoundingClientRect();
+    const x = Math.max(0, Math.min(innerWidth, rect.left + rect.width / 2));
+    const y = Math.max(0, Math.min(innerHeight, rect.top + rect.height / 2));
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 2;
+    const start = `circle(0px at ${x}px ${y}px)`;
+    const end = `circle(${radius}px at ${x}px ${y}px)`;
+    const easing = 'cubic-bezier(.22,.61,.36,1)';
+    themeBusy = true;
+    let layer;
+    try {
+      if (typeof document.startViewTransition === 'function' && CSS.supports('clip-path', start)) {
+        root.style.setProperty('--theme-reveal-start', start);
+        root.style.setProperty('--theme-reveal-end', end);
+        root.classList.add('theme-revealing');
+        const transition = document.startViewTransition(commit);
+        // A skipped transition still runs its update callback; consume ready rejection.
+        transition.ready.catch(() => {});
+        await transition.finished;
+      } else if (typeof Element.prototype.animate === 'function' && CSS.supports('clip-path', start)) {
+        layer = document.createElement('div');
+        layer.className = `theme-reveal-fallback to-${next}`;
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.append(layer);
+        await layer.animate([{clipPath:start}, {clipPath:end}], {duration:480,easing,fill:'forwards'}).finished;
+        commit();
+        await layer.animate([{opacity:1},{opacity:0}], {duration:160,fill:'forwards'}).finished;
+      } else {
+        commit();
+      }
+    } catch (_) {
+      // A browser can skip or cancel a transition. Always leave the requested theme active.
+      commit();
+    } finally {
+      layer?.remove();
+      root.classList.remove('theme-revealing');
+      root.style.removeProperty('--theme-reveal-start');
+      root.style.removeProperty('--theme-reveal-end');
+      themeBusy = false;
+    }
+  };
+  document.querySelectorAll('.theme-toggle').forEach(b => b.addEventListener('click', () => switchTheme(b)));
   const menu = document.querySelector('.menu-toggle'), nav = document.querySelector('#site-nav');
   if (menu && nav) {
     menu.addEventListener('click', () => { const open = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(open)); nav.classList.toggle('open', open); });
