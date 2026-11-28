@@ -75,3 +75,32 @@ def test_decorative_diagonal_arrows_removed(client):
     login(client)
     for page in ('/admin', '/admin/profile', '/admin/photo', '/admin/projects/new'):
         assert '\u2197' not in unescape(client.get(page).text), page
+
+
+def test_centered_contact_modal_retains_form_and_accessibility(client):
+    for path in ('/', '/contact'):
+        html = client.get(path).text
+        assert 'id="contact-dialog" class="portfolio-dialog contact-drawer" aria-labelledby="contact-dialog-title"' in html
+        assert 'id="contact-dialog-title">Send me a message' in html
+        assert 'aria-label="Close message form"' in html
+        assert 'method="post" action="/contact" class="contact-form"' in html
+        assert 'name="csrf"' in html
+    css = client.get('/static/editorial.css?v=3.7.5').text
+    js = client.get('/static/app.js?v=3.7.5').text
+    assert '.contact-drawer{position:fixed;inset:0;margin:auto;' in css
+    assert 'root.append(contactDialog)' in js
+    assert 'contactDialog.showModal()' in js
+
+
+def test_whole_section_fade_restored_with_accessibility(client):
+    css = client.get('/static/editorial.css?v=3.7.5').text
+    js = client.get('/static/app.js?v=3.7.5').text
+    assert "site.querySelectorAll('.editorial-hero, .landing-strip, .public-main > .section')" in js
+    assert "entry.target.classList.toggle('section-visible', entry.isIntersecting)" in js
+    assert 'entry.intersectionRatio > 0.18' not in js
+    assert 'section-motion-ready' in css and 'section-motion-ready' in js
+    assert 'opacity:.38' in css and 'filter:blur(5px)' in css
+    assert ':is(.section-visible,:focus-within)' in css
+    assert '.one-page.section-motion-ready.effects-paused' in css
+    assert 'opacity:1!important;transform:none!important;filter:none!important' in css
+    assert 'root.append(projectDialog)' in js

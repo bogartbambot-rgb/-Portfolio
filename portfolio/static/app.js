@@ -139,6 +139,7 @@
   });
   const projectDialog=document.querySelector('#project-dialog');
   if(projectDialog?.showModal){
+    root.append(projectDialog); // Keep dialogs outside animated sections.
     const openProject=card=>{
       const body=projectDialog.querySelector('.project-dialog-body');body.replaceChildren();
       projectDialog.querySelector('h3').textContent=card.querySelector('h3').textContent;
@@ -151,9 +152,10 @@
   }
   const contactDialog=document.querySelector('#contact-dialog'),open=document.querySelector('.contact-open'),form=document.querySelector('.contact-form-slot form');
   if(contactDialog?.showModal&&open&&form){
-    const slot=form.parentElement;
     // Keep the form inline if a submission returned field errors or a success notice.
     if(!form.querySelector('.form-error,.notice')){
+      // Move the native dialog outside animated content; keep the same form and CSRF token.
+      root.append(contactDialog);
       open.hidden=false;contactDialog.querySelector('.contact-dialog-body').append(form);
       open.addEventListener('click',()=>contactDialog.showModal());
     }
@@ -176,7 +178,7 @@
   const site = document.querySelector('.editorial-site');
   if (!site) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if ('IntersectionObserver' in window) {
+  if (!site.classList.contains('one-page') && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
@@ -308,23 +310,20 @@
   }
 })();
 
-// v3.7.1 — give each major section a professional fade/slide reveal during scrolling.
+// v3.7.5 — restore whole-section fade in/out with the original soft blur.
 (() => {
   const site = document.querySelector('.one-page');
-  if (!site) return;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!site || !('IntersectionObserver' in window)) return;
   const targets = site.querySelectorAll('.editorial-hero, .landing-strip, .public-main > .section');
-  if (!targets.length) return;
-  if (reduced.matches || !('IntersectionObserver' in window)) {
-    targets.forEach(el => el.classList.add('section-visible'));
-    return;
-  }
+  // A viewport-relative active band also works for sections taller than the screen.
   const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      entry.target.classList.toggle('section-visible', entry.isIntersecting && entry.intersectionRatio > 0.18);
-    });
-  }, { threshold: [0.12, 0.2, 0.35, 0.5], rootMargin: '-6% 0px -10% 0px' });
+    for (const entry of entries) {
+      entry.target.classList.toggle('section-visible', entry.isIntersecting);
+    }
+  }, {threshold:0, rootMargin:'-8% 0px -12% 0px'});
   targets.forEach(el => observer.observe(el));
+  site.classList.add('section-motion-ready');
+  // The CSS handles keyboard focus, pause, reduced motion and printing.
 })();
 
 // v3.7.1 — keep the navigation highlight synchronized with the visible section.

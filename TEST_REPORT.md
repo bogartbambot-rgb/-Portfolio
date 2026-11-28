@@ -48,3 +48,16 @@
 - `python -m pytest -q`: 49 passed (including both previously failing regression tests and a new hero CTA regression test).
 - `node --check portfolio/static/app.js` and `node --check portfolio/static/sw.js`: passed.
 - Chromium browser navigation was blocked by the environment (`ERR_BLOCKED_BY_ADMINISTRATOR`); visual layout, physical mobile behavior, live Railway and service-worker installation remain unverified.
+
+## v3.7.4 verification
+
+- Python regression suite: 51 passed in 7.27 seconds (including two new checks for the contact modal and scroll reveals).
+- Node syntax checks: app.js and sw.js passed.
+- Isolated Chromium layout checks using server-rendered HTML and actual CSS/JS injected into a browser document: centered contact dialog at 1440×900 (dark), 390×844 (light), and 320×568 (dark); form fields editable and Escape closes the dialog. With motion enabled, the About heading becomes fully opaque with no filter when centered and fades outside the viewport. Motion-enabled mobile modal also centers correctly.
+- Direct browser navigation was restricted in this environment, so the isolated browser checks do not establish live HTTP navigation, service worker installation or real-device behavior. Existing contact submission and proxy-asset checks pass in the Python suite. Verify the deployed site before release.
+
+## v3.7.5 verification
+- `python -m pytest -q`: 51 passed in 7.47 seconds.
+- Node syntax checks for app.js and sw.js passed.
+- Isolated Chromium checks using rendered HTML and actual CSS/JS at 1440x900 and 390x844: visible section opacity 1 and no blur, offscreen section opacity below 0.5 and soft blur, tall section remains fully visible while reading, centered message dialog and Escape dismissal pass.
+- Live Railway deployment and physical mobile device not tested. The versioned static assets and cache are synchronized.

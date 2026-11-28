@@ -257,3 +257,13 @@ Visible hero entrance, staggered introduction, faster outlined-name movement, de
 - Contact CTA uses the primary theme-aware pill button, with an envelope SVG. Restored the motion pause control.
 - White/black outline only; transparent interior and no shadow. Mobile contact CTA is in normal flow.
 - Database, credentials and production deployment settings are unchanged.
+
+## v3.7.4 — centered contact modal and refined scroll motion
+
+- Centered native contact dialog on desktop and mobile, with viewport-bounded height and internal scrolling for short screens.
+- Replaced whole-section blur with scroll-linked, reversible fade and glide on individual content blocks. Content at the center of the viewport remains crisp and fully opaque; keyboard focus, reduced-motion preferences, pause controls and printing are respected.
+- Updated the static asset URLs and service worker cache together. No backend schema or deployment configuration changes.
+
+## v3.7.5 — classic section fade
+
+Restores the v3.7.3 whole-section fade-in/fade-out, soft blur and 22px rise. Uses a viewport-relative active band so long sections stay clear while being read. Centered contact modal, previous UI changes and backend remain intact. Pause/reduced-motion settings and print output remain supported.
