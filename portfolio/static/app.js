@@ -17,6 +17,19 @@
     });
   };
   apply();
+  // Eagerly load both registered portrait variants before capturing a theme frame.
+  const portraitFrame = document.querySelector('.home-portrait');
+  const darkPortrait = portraitFrame?.querySelector('.portrait-dark img');
+  const lightPortrait = portraitFrame?.querySelector('.portrait-light img');
+  const markUnavailable = () => portraitFrame?.classList.add('portrait-variant-unavailable');
+  darkPortrait?.addEventListener('error', markUnavailable);
+  if (darkPortrait?.complete && !darkPortrait.naturalWidth) markUnavailable();
+  const waitForPortrait = async (next) => {
+    const image = next === 'dark' ? darkPortrait : lightPortrait;
+    if (!image || typeof image.decode !== 'function') return;
+    try { await Promise.race([image.decode(), new Promise(resolve => setTimeout(resolve, 900))]); }
+    catch (_) { if (next === 'dark') markUnavailable(); }
+  };
   // Circular theme reveal: the new page is revealed from the toggle itself.
   // The fallback uses a small temporary color layer, never a duplicate page.
   let themeBusy = false;
@@ -32,6 +45,8 @@
     if (reducedThemeMotion.matches || document.hidden || document.querySelector('dialog[open]')) {
       commit(); return;
     }
+    themeBusy = true;
+    await waitForPortrait(next);
     const rect = button.getBoundingClientRect();
     const x = Math.max(0, Math.min(innerWidth, rect.left + rect.width / 2));
     const y = Math.max(0, Math.min(innerHeight, rect.top + rect.height / 2));
@@ -39,7 +54,6 @@
     const start = `circle(0px at ${x}px ${y}px)`;
     const end = `circle(${radius}px at ${x}px ${y}px)`;
     const easing = 'cubic-bezier(.22,.61,.36,1)';
-    themeBusy = true;
     let layer;
     try {
       if (typeof document.startViewTransition === 'function' && CSS.supports('clip-path', start)) {
@@ -54,6 +68,22 @@
         layer = document.createElement('div');
         layer.className = `theme-reveal-fallback to-${next}`;
         layer.setAttribute('aria-hidden', 'true');
+        // The legacy color overlay also contains the next outfit at the exact
+        // viewport coordinates of the original. The circle clips both together.
+        const current = portraitFrame?.querySelector(theme === 'dark' && !portraitFrame.classList.contains('portrait-variant-unavailable') ? '.portrait-dark img' : '.portrait-light img');
+        const target = next === 'dark' && !portraitFrame?.classList.contains('portrait-variant-unavailable') ? darkPortrait : lightPortrait;
+        if (current && target?.complete && target.naturalWidth) {
+          const r = current.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < innerHeight && r.width > 0) {
+            const clone = document.createElement('img');
+            clone.src = target.currentSrc || target.src;
+            clone.alt = '';
+            clone.className = 'theme-reveal-portrait';
+            const cs = getComputedStyle(current);
+            Object.assign(clone.style, {left:`${r.left}px`,top:`${r.top}px`,width:`${r.width}px`,height:`${r.height}px`,objectFit:cs.objectFit,objectPosition:cs.objectPosition,maskImage:cs.maskImage,filter:cs.filter});
+            layer.append(clone);
+          }
+        }
         document.body.append(layer);
         await layer.animate([{clipPath:start}, {clipPath:end}], {duration:480,easing,fill:'forwards'}).finished;
         commit();
@@ -275,11 +305,11 @@
       if (el.getBoundingClientRect().top > innerHeight) observer.observe(el);
     });
   }
-  const hero = site.querySelector('.editorial-hero'), portrait = hero?.querySelector('.home-portrait img');
+  const hero = site.querySelector('.editorial-hero'), portrait = hero?.querySelector('.home-portrait');
   if (!hero || !portrait || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const reset = () => { portrait.style.removeProperty('--folio-pointer-x'); portrait.style.removeProperty('--folio-pointer-y'); };
   hero.addEventListener('pointermove', e => {
-    if (reduced.matches || e.pointerType !== 'mouse') return;
+    if (reduced.matches || e.pointerType !== 'mouse' || document.documentElement.classList.contains('theme-revealing')) return;
     const r = hero.getBoundingClientRect();
     portrait.style.setProperty('--folio-pointer-x', `${((e.clientX-r.left)/r.width-.5)*16}px`);
     portrait.style.setProperty('--folio-pointer-y', `${((e.clientY-r.top)/r.height-.5)*10}px`);

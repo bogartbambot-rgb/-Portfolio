@@ -332,3 +332,27 @@ def test_hero_message_button_and_motion_control(client):
     assert html.index('class="button primary hero-message-btn"') < html.index('01 — INTRODUCTION')
     assert 'Say hello</span>' not in html
     assert 'aria-label="Pause motion effects"' in html
+
+
+def test_theme_portrait_variants_are_registered_and_preserve_face(client):
+    from PIL import Image, ImageChops, ImageStat
+    from io import BytesIO
+    light = client.get('/hero-photo')
+    dark = client.get('/hero-photo-dark')
+    assert light.status_code == dark.status_code == 200
+    assert dark.headers['content-type'] == 'image/png'
+    a, b = [Image.open(BytesIO(r.content)).convert('RGBA') for r in (light, dark)]
+    assert a.size == b.size == (500, 500)
+    assert a.getchannel('A').tobytes() == b.getchannel('A').tobytes()
+    assert a.crop((0,0,500,310)).tobytes() == b.crop((0,0,500,310)).tobytes()
+    # Both the actual tie and shirt are unchanged. The jacket is much brighter.
+    assert a.crop((231,401,260,495)).tobytes() == b.crop((231,401,260,495)).tobytes()
+    assert ImageStat.Stat(b.crop((60,420,140,470)).convert('L')).mean[0] > 175
+    assert ImageStat.Stat(a.crop((60,420,140,470)).convert('L')).mean[0] < 90
+    html = client.get('/').text
+    assert 'class="portrait-dark" aria-hidden="true"' in html
+    assert 'src="/hero-photo-dark"' in html
+    assert 'hero-photo-dark' not in client.get('/resume').text
+    css = client.get('/static/editorial.css').text
+    assert 'portrait-variant-unavailable' in css
+    assert 'visibility:visible' in css

@@ -297,3 +297,31 @@
   .one-page.section-motion-ready.effects-paused .public-main > .editorial-hero { transform: none; }
 }
 @media print { .one-page .public-main > .section { width: 100%; } }
+
+
+/* v3.8.5 — foreground headline, registered outfit layers and synchronized reveal.
+   No independent opacity/scale animation: the page's circular mask owns the change. */
+.editorial-hero .home-portrait > picture { position:absolute; inset:0; }
+.editorial-hero .home-portrait > .portrait-dark { visibility:hidden; }
+:root[data-theme='dark'] .home-portrait:not(.portrait-variant-unavailable) > .portrait-light { visibility:hidden; }
+:root[data-theme='dark'] .home-portrait:not(.portrait-variant-unavailable) > .portrait-dark { visibility:visible; }
+.theme-revealing .home-portrait img { transition:none; }
+.theme-revealing .hero-name-outline { animation-play-state:paused; }
+.theme-reveal-portrait { position:absolute; display:block; margin:0; max-width:none; pointer-events:none; }
+/* Larger name stays in the lower hero lane, below the moving outline. */
+.one-page .editorial-hero .hero-caption h1 { max-width:100%; font-size:clamp(40px,4.8vw,82px); line-height:1.01; overflow-wrap:break-word; }
+.one-page .editorial-hero .hero-caption .hero-role { font-size:clamp(16px,1.35vw,22px); }
+@media(min-width:821px) {
+  .one-page .editorial-hero { height:max(680px,calc(100svh - 90px)); }
+  .one-page .editorial-hero .hero-caption { max-width:min(40vw,600px); }
+  .one-page .editorial-hero .hero-caption h1 { max-width:8.1em; }
+}
+@media(min-width:541px) and (max-width:820px) {
+  .one-page .editorial-hero .hero-caption { max-width:42vw; }
+  .one-page .editorial-hero .hero-caption h1 { font-size:clamp(36px,5.1vw,46px); }
+}
+@media(max-width:540px) {
+  .one-page .editorial-hero .hero-caption h1 { font-size:clamp(38px,10.7vw,52px); }
+}
+/* Capture fully settled theme colors; the circular mask is the only color transition. */
+.theme-revealing .editorial-site :is(.button,.nav-contact,.icon-button,.brand-mark,.motion-toggle,.hero-side-meta a,.quick-contact a) { transition:none!important; }

@@ -158,6 +158,11 @@ def create_app(database_url=None, secret=None, demo=None, secure=None):
     def hero_photo():
         # Homepage image is independent of the formal database portrait.
         return FileResponse(ROOT/'assets'/'owner-home.png',media_type='image/png')
+
+    @app.get('/hero-photo-dark')
+    def hero_photo_dark():
+        # Same pose and alpha mask; only the jacket color differs.
+        return FileResponse(ROOT/'assets'/'owner-home-dark.png',media_type='image/png')
     @app.get('/')
     @app.get('/projects')
     @app.get('/about')

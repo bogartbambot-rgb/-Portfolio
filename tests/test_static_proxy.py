@@ -22,7 +22,7 @@ def test_proxy_safe_static_assets(tmp_path):
                 assert asset.headers['x-content-type-options'] == 'nosniff'
                 assert len(asset.content) > 100
         sw = client.get('/sw.js')
-        assert 'folio-public-v3.8.3' in sw.text
+        assert 'folio-public-v3.8.5' in sw.text
         for path in paths:
             assert path in sw.text
 
@@ -35,8 +35,8 @@ def test_native_cursor_without_halo(tmp_path):
             assert 'pointer-halo' not in html
             assert 'particle-field' in html
             assert 'folio-loader' in html
-        js = client.get('/static/app.js?v=3.8.3').text
-        css = client.get('/static/editorial.css?v=3.8.3').text
+        js = client.get('/static/app.js?v=3.8.5').text
+        css = client.get('/static/editorial.css?v=3.8.5').text
         assert 'pointer-halo' not in js + css
         assert 'magnetic-target' in js and 'magnetic-target' in css
         assert 'pointer={x:e.clientX,y:e.clientY}' in js
@@ -53,8 +53,8 @@ def test_hero_github_matches_resume_and_magnetic_controls(tmp_path):
         actions = re.search(r'<div class="actions">(.*?)</div>', html, re.S).group(1)
         assert '<a class="button secondary" href="#resume">' in actions
         assert re.search(r'<a class="button secondary" href="https://github\.com/[^" ]+" target="_blank" rel="noopener noreferrer">GitHub</a>', actions)
-        js = client.get('/static/app.js?v=3.8.3').text
-        css = client.get('/static/editorial.css?v=3.8.3').text
+        js = client.get('/static/app.js?v=3.8.5').text
+        css = client.get('/static/editorial.css?v=3.8.5').text
         assert '.actions .button' in js
         assert '.editorial-site .button{border-radius:30px' in css
 
@@ -64,8 +64,8 @@ def test_circular_theme_transition_assets(tmp_path):
     with TestClient(app) as client:
         html = client.get('/').text
         assert 'theme-toggle-label' in html and 'theme-toggle-icon' in html
-        js = client.get('/static/app.js?v=3.8.3').text
-        css = client.get('/static/editorial.css?v=3.8.3').text
+        js = client.get('/static/app.js?v=3.8.5').text
+        css = client.get('/static/editorial.css?v=3.8.5').text
         assert 'document.startViewTransition(commit)' in js
         assert 'Math.hypot(Math.max(x, innerWidth - x)' in js
         assert 'theme-reveal-fallback' in js and 'layer?.remove()' in js

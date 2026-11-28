@@ -282,3 +282,10 @@ The light/dark toggle now reveals the new theme in an expanding circle originati
 - The marquee travels across the full hero, with mobile SVG contours still behind the portrait. Its edges are clipped only at the actual viewport boundary as part of the animation.
 - About follows Home immediately, with the original introduction/bio and quick links retained inside About. The navigation and hero down-arrow follow this order: Home, About, Work, What I can do, Awards, Trainings, Résumé, Contact.
 - Other reading sections retain their original comfortable content width. Existing theme transitions, classic background, motion effects and backend remain unchanged.
+
+
+## v3.8.5 — synchronized suit reveal
+- Larger responsive foreground name below the marquee, with no change to mobile SVG lettering.
+- The dark-mode jacket is a registered recolor of the original transparent hero portrait. The face, tie and alpha channel are preserved; the full-page circular view transition reveals the new jacket at its boundary.
+- Both images are loaded eagerly; a missing dark variant falls back to the original. Older browsers use a circular color overlay with an aligned portrait and then reveal the remaining UI.
+- Database, admin, classic background, scroll fade, and About-first navigation are retained.
